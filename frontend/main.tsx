@@ -144,3 +144,8 @@ export function main(appElement: HTMLElement, config: GlobalConfig): void {
 		makeRouter(r.hasRouteFor, (relativeUrl: string) => r.handle(relativeUrl, handlers)),
 	);
 }
+
+// https://stackoverflow.com/questions/71229017/how-do-you-export-globals-in-a-bundle-with-esbuild#comment130077386_71253765
+globalThis.main = {
+	main,
+};
