@@ -37,6 +37,7 @@ import {
 	getCollectiotAtRev,
 	getConfig,
 	getDirectory,
+	tmdbCredits,
 } from 'generated/stoserver/stoservertypes_endpoints';
 import {
 	CfgNetworkShareBaseUrl,
@@ -50,7 +51,10 @@ import {
 	File as File2, // conflicts with HTML's "File" interface
 	HeadRevisionId,
 	MetadataImdbId,
+	MetadataTheMovieDbMovieId,
+	MetadataTheMovieDbTvId,
 	RootPathDotBase64FIXME,
+	TmdbCredit,
 } from 'generated/stoserver/stoservertypes_types';
 import { AppDefaultLayout } from 'layout/appdefaultlayout';
 import * as React from 'react';
@@ -73,6 +77,7 @@ interface CollectionPageState {
 	collectionOutput: Result<CollectionOutput>;
 	directoryOutput: Result<DirectoryOutput>;
 	networkShareBaseUrl: Result<ConfigValue>;
+	castCredits: Result<TmdbCredit[]>;
 	selectedFileHashes: string[];
 	lastSelectedFileHash?: string;
 }
@@ -90,6 +95,9 @@ export default class CollectionPage extends React.Component<
 		}),
 		networkShareBaseUrl: new Result<ConfigValue>((_) => {
 			this.setState({ networkShareBaseUrl: _ });
+		}),
+		castCredits: new Result<TmdbCredit[]>((_) => {
+			this.setState({ castCredits: _ });
 		}),
 		selectedFileHashes: [],
 	};
@@ -222,6 +230,8 @@ export default class CollectionPage extends React.Component<
 						this.props.view === ViewType.Thumb
 							? this.thumbnailView(collOutput, filesSorted)
 							: this.listView(collOutput, filesSorted)}
+
+						{this.castView()}
 					</div>
 					<div className="col-md-4">
 						{dirInheritedType === DirectoryType.Series &&
@@ -622,6 +632,54 @@ export default class CollectionPage extends React.Component<
 		);
 	}
 
+	private castView(): JSX.Element {
+		// the ones from TheMovieDB are always this height. but if we have to put "image not available",
+		// its aspect ratio is different so we've to explicitly set height or otherwise the grid ends
+		// up looking borked up.
+		const imgHeight = '154px';
+
+		// does the right thing (displays nothing) if `castCredits` loading is not started.
+		// (it is only started if we have movie / serie)
+		return (
+			<div>
+				{this.state.castCredits.draw((castCredits) => (
+					<Panel heading="Cast">
+						<div className="row">
+							{castCredits.map((castMember) => (
+								<div className="col-sm-4 col-md-3">
+									<div className="panel panel-default">
+										<img
+											src={
+												castMember.ProfilePictureURL
+													? castMember.ProfilePictureURL
+													: imageNotAvailable()
+											}
+											alt={`${castMember.Name} profile picture`}
+											style={{
+												minWidth: '100%',
+												maxWidth: '100%',
+												height: imgHeight,
+											}}
+										/>
+
+										<div className="panel-footer">
+											<h4>
+												<a href={castMember.PersonURL} target="_blank">
+													{castMember.Name}
+												</a>
+											</h4>
+											<p>{castMember.Character}</p>
+										</div>
+									</div>
+								</div>
+							))}
+						</div>
+					</Panel>
+				))}
+			</div>
+		);
+	}
+
 	private renderBreadcrumbs(
 		collectionOutput: CollectionOutput,
 		directoryOutput: DirectoryOutput,
@@ -783,6 +841,17 @@ export default class CollectionPage extends React.Component<
 		this.state.directoryOutput.load(() =>
 			getDirectory(collectionOutput.CollectionWithMeta.Collection.Directory),
 		);
+
+		const coll = collectionOutput.CollectionWithMeta.Collection; // shorthand
+		const metadata = metadataKvsToKv(coll.Metadata);
+
+		const hasCredits =
+			metadata[MetadataTheMovieDbMovieId] !== undefined ||
+			metadata[MetadataTheMovieDbTvId] !== undefined;
+
+		if (hasCredits) {
+			this.state.castCredits.load(() => tmdbCredits(this.props.id));
+		}
 	}
 }
 
