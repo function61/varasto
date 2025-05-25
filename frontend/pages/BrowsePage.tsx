@@ -57,6 +57,7 @@ interface BrowsePageProps {
 interface BrowsePageState {
 	output: Result<DirectoryOutput>;
 	selectedCollIds: string[];
+	tag: string | null;
 }
 
 // for decorate-sort-undecorate
@@ -72,6 +73,7 @@ export default class BrowsePage extends React.Component<BrowsePageProps, BrowseP
 			this.setState({ output: _ });
 		}),
 		selectedCollIds: [],
+		tag: null,
 	};
 
 	componentDidMount() {
@@ -118,6 +120,8 @@ export default class BrowsePage extends React.Component<BrowsePageProps, BrowseP
 					}
 				case 'folder':
 					return this.folderView(output);
+				case 'tags':
+					return this.tagView(output);
 				default:
 					throw new Error(`unknown view: ${this.props.view}`);
 			}
@@ -403,6 +407,52 @@ export default class BrowsePage extends React.Component<BrowsePageProps, BrowseP
 			}
 			throw new Error('should not happen');
 		});
+	}
+
+	private tagView(output: DirectoryOutput): React.ReactNode {
+		const uniqueTags: string[] = [];
+
+		const tagFilter = this.state.tag;
+		if (tagFilter !== null) {
+			const collectionsMatching = output.Collections.filter(
+				(c) => c.Collection.Tags.indexOf(tagFilter) !== -1,
+			);
+
+			return (
+				<ul>
+					{collectionsMatching.map((c) => (
+						<li>
+							<a href={collectionUrl({ id: c.Collection.Id })}>{c.Collection.Name}</a>
+						</li>
+					))}
+				</ul>
+			);
+		}
+
+		for (const coll of output.Collections) {
+			coll.Collection.Tags.filter((tag) => uniqueTags.indexOf(tag) === -1).forEach((tag) => {
+				uniqueTags.push(tag);
+			});
+		}
+
+		uniqueTags.sort();
+
+		const self = this;
+		return (
+			<ul>
+				{uniqueTags.map((tag) => (
+					<li
+						onClick={(e) => {
+							if (e.target instanceof Element) {
+								self.setState({ tag: e.target.getAttribute('data-tag') });
+							}
+						}}
+						data-tag={tag}>
+						{tag}
+					</li>
+				))}
+			</ul>
+		);
 	}
 
 	private directoryPanel(output: DirectoryOutput): React.ReactNode {
