@@ -13,7 +13,7 @@ import (
 
 	"bazil.org/fuse"
 	"bazil.org/fuse/fs"
-	"github.com/function61/gokit/ezhttp"
+	"github.com/function61/gokit/net/http/ezhttp"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 )
 
@@ -67,7 +67,7 @@ func (b *dirAdapter) ReadDirAll(ctx context.Context) ([]fuse.Dirent, error) {
 	defer b.cacheMu.Unlock()
 
 	if err := b.computeCache(ctx); err != nil {
-		b.srv.logl.Error.Printf("dirAdapter.ReadDirAll: %v", err)
+		b.srv.logger.Error("dirAdapter.ReadDirAll", "err", err)
 		return nil, fuse.ENOENT
 	}
 
@@ -92,7 +92,7 @@ func (b *dirAdapter) computeCache(ctx context.Context) error {
 		ctx,
 		conf.URLBuilder().GetDirectory(b.dirID),
 		ezhttp.AuthBearer(conf.AuthToken),
-		ezhttp.RespondsJson(dirOutput, false),
+		ezhttp.RespondsJSONDisallowUnknownFields(dirOutput),
 		ezhttp.Client(conf.HTTPClient()),
 	); err != nil {
 		return err

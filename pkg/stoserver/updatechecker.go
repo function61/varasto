@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/function61/eventkit/command"
-	"github.com/function61/gokit/dynversion"
-	"github.com/function61/gokit/ezhttp"
-	"github.com/function61/varasto/pkg/duration"
+	"github.com/function61/gokit/app/dynversion"
+	"github.com/function61/gokit/net/http/ezhttp"
+	"github.com/function61/gokit/time/timeutil"
 	"github.com/function61/varasto/pkg/scheduler"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stohealth"
@@ -50,9 +50,8 @@ func healthRunningLatestVersion(tx *bbolt.Tx) stohealth.HealthChecker {
 	// our version numbers are comparable. there could be published releases the users
 	// are running that we haven't pushed as a stable release yet
 	if dynversion.Version >= status.LatestVersion {
-		return verCheck.Pass(
-			fmt.Sprintf("Running latest version (checked %s ago)",
-				duration.Humanize(time.Since(statusAt.At))))
+		return verCheck.Pass(fmt.Sprintf("Running latest version (checked %s ago)",
+			timeutil.HumanizeDuration(time.Since(statusAt.At))))
 	}
 
 	return verCheck.Warn("Update available: " + status.LatestVersion)
@@ -72,7 +71,7 @@ func (c *cHandlers) NodeCheckForUpdates(cmd *stoservertypes.NodeCheckForUpdates,
 	res, err := ezhttp.Get(
 		ctx.Ctx,
 		endpoint,
-		ezhttp.RespondsJson(&status, true))
+		ezhttp.RespondsJSONAllowUnknownFields(&status))
 	if err != nil {
 		return err
 	}

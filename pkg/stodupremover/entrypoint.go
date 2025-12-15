@@ -1,7 +1,6 @@
 package stodupremover
 
 import (
-	"github.com/function61/gokit/osutil"
 	"github.com/spf13/cobra"
 )
 
@@ -15,9 +14,8 @@ func Entrypoint() *cobra.Command {
 		Use:   "refresh-db",
 		Short: `Refresh the duplicate detector database`,
 		Args:  cobra.NoArgs,
-		Run: func(cmd *cobra.Command, args []string) {
-			osutil.ExitIfError(refreshDatabase(
-				osutil.CancelOnInterruptOrTerminate(nil)))
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return refreshDatabase(cmd.Context())
 		},
 	})
 
@@ -36,8 +34,8 @@ func scanEntry() *cobra.Command {
 		Use:   "scan",
 		Short: `Scan current directory tree for items existing in Varasto`,
 		Args:  cobra.NoArgs,
-		Run: func(cmd *cobra.Command, args []string) {
-			osutil.ExitIfError(scan(removeDuplicates, acceptOutdatedDB))
+		RunE: func(_ *cobra.Command, _ []string) error {
+			return scan(removeDuplicates, acceptOutdatedDB)
 		},
 	}
 

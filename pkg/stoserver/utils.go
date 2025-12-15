@@ -1,8 +1,10 @@
 package stoserver
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"path/filepath"
 	"regexp"
@@ -123,4 +125,34 @@ func systemInstalledTimestamp(tx *bbolt.Tx) (time.Time, error) {
 		return time.Time{}, err
 	}
 	return rootDir.Created, nil
+}
+
+type teeHandler struct {
+	inner slog.Handler
+	cb    func(record slog.Record)
+}
+
+var _ slog.Handler = (*teeHandler)(nil)
+
+func (t *teeHandler) Enabled(ctx context.Context, level slog.Level) bool {
+	return t.inner.Enabled(ctx, level)
+}
+
+func (t *teeHandler) Handle(ctx context.Context, record slog.Record) error {
+	t.cb(record)
+	return t.inner.Handle(ctx, record)
+}
+
+func (t *teeHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return &teeHandler{
+		inner: t.inner.WithAttrs(attrs),
+		cb:    t.cb,
+	}
+}
+
+func (t *teeHandler) WithGroup(name string) slog.Handler {
+	return &teeHandler{
+		inner: t.inner.WithGroup(name),
+		cb:    t.cb,
+	}
 }

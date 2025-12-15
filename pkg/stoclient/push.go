@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -16,8 +17,7 @@ import (
 	"time"
 
 	"github.com/djherbis/times"
-	"github.com/function61/gokit/ezhttp"
-	"github.com/function61/gokit/osutil"
+	"github.com/function61/gokit/net/http/ezhttp"
 	"github.com/function61/varasto/pkg/fssnapshot"
 	"github.com/function61/varasto/pkg/stateresolver"
 	"github.com/function61/varasto/pkg/stotypes"
@@ -44,7 +44,9 @@ func pushCurrentWorkdir(ctx context.Context) error {
 	}
 
 	defer func() { // always release snapshot
-		osutil.ExitIfError(snapshotter.Release(*snapshot))
+		if err := snapshotter.Release(*snapshot); err != nil {
+			slog.Error("pushCurrentWorkdir", "release", err)
+		}
 	}()
 
 	// now read the workdir from within the snapshot (and not the actual cwd)
@@ -287,8 +289,8 @@ func (c *Client) Commit(
 		ctx,
 		c.conf.URLBuilder().CommitChangeset(collectionID),
 		ezhttp.AuthBearer(c.conf.AuthToken),
-		ezhttp.SendJson(&changeset),
-		ezhttp.RespondsJson(&updatedCollection, false),
+		ezhttp.SendJSON(&changeset),
+		ezhttp.RespondsJSONDisallowUnknownFields(&updatedCollection),
 		ezhttp.Client(c.conf.HTTPClient()),
 	); err != nil {
 		return nil, fmt.Errorf("CommitChangeset: %v", err)

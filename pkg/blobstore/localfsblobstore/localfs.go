@@ -5,13 +5,11 @@ import (
 	"context"
 	"encoding/base32"
 	"io"
-	"log"
+	"log/slog"
 	"os"
 	"path/filepath"
 
-	"github.com/function61/gokit/atomicfilewrite"
-	"github.com/function61/gokit/fileexists"
-	"github.com/function61/gokit/logex"
+	"github.com/function61/gokit/os/osutil"
 	"github.com/function61/varasto/pkg/blobstore"
 	"github.com/function61/varasto/pkg/stotypes"
 )
@@ -21,18 +19,18 @@ var (
 	base32CustomWithoutPadding = base32.NewEncoding("0123456789abcdefghijklmnopqrstuv").WithPadding(base32.NoPadding)
 )
 
-func New(uuid string, path string, logger *log.Logger) blobstore.Driver {
+func New(uuid string, path string, logger *slog.Logger) *localFs {
 	return &localFs{
 		uuid: uuid,
 		path: path,
-		log:  logex.Levels(logex.NonNil(logger)),
+		log:  logger,
 	}
 }
 
 type localFs struct {
 	uuid string
 	path string
-	log  *logex.Leveled
+	log  *slog.Logger
 }
 
 var _ blobstore.Driver = (*localFs)(nil)
@@ -47,23 +45,20 @@ func (l *localFs) RawStore(ctx context.Context, ref stotypes.BlobRef, content io
 
 	// this exists check is not strictly necessary, since the file is written in an
 	// atomic manner (without this we'd do extra work but it's not dangerous)
-	chunkExists, err := fileexists.Exists(filename)
+	chunkExists, err := osutil.Exists(filename)
 	if err != nil {
 		return err
 	}
 
 	if chunkExists {
-		l.log.Error.Printf("tried to store a blob that is already present: %s", ref.AsHex())
+		l.log.Error("tried to store a blob that is already present", "ref", ref.AsHex())
 		// can't consider this an error (one that should stop a successfull blob write),
 		// since this can happen because we can't atomically finish storing blob in FS and
 		// commit knowledge of that to the metadata DB. (these anomalies are bound to happen.)
 		return nil
 	}
 
-	return atomicfilewrite.Write(filename, func(writer io.Writer) error {
-		_, err := io.Copy(writer, content)
-		return err
-	})
+	return osutil.WriteFileAtomicFromReader(filename, content)
 }
 
 func (l *localFs) RawFetch(ctx context.Context, ref stotypes.BlobRef) (io.ReadCloser, error) {

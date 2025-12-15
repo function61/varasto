@@ -6,7 +6,7 @@ import (
 	"crypto/x509"
 
 	"github.com/function61/eventkit/command"
-	"github.com/function61/gokit/cryptoutil"
+	"github.com/function61/gokit/crypto/cryptoutil"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/stotypes"

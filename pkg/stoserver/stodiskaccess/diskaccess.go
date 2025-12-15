@@ -15,10 +15,10 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/function61/gokit/hashverifyreader"
-	"github.com/function61/gokit/jsonfile"
+	"github.com/function61/gokit/encoding/jsonfile"
+	"github.com/function61/gokit/io/hashverifyreader"
+	"github.com/function61/gokit/sync/syncutil"
 	"github.com/function61/varasto/pkg/blobstore"
-	"github.com/function61/varasto/pkg/mutexmap"
 	"github.com/function61/varasto/pkg/stotypes"
 	"github.com/function61/varasto/pkg/stoutils"
 )
@@ -33,7 +33,7 @@ type Controller struct {
 	mountedDrivers map[int]blobstore.Driver // only mounted drivers
 	cloudVolumes   map[int]bool
 	routingCosts   map[int]int // volume id => cost. lower (local disks) is better than higher (remote disks)
-	writingBlobs   *mutexmap.M
+	writingBlobs   *syncutil.MutexMap
 }
 
 type volumeDescriptor struct {
@@ -46,7 +46,7 @@ func New(metadataStore MetadataStore) *Controller {
 		map[int]blobstore.Driver{},
 		map[int]bool{},
 		map[int]int{},
-		mutexmap.New(),
+		syncutil.NewMutexMap(),
 	}
 }
 
@@ -365,7 +365,7 @@ func (d *Controller) verifyOnDiskVolumeUUID(ctx context.Context, driver blobstor
 	defer body.Close()
 
 	descriptor := volumeDescriptor{}
-	if err := jsonfile.Unmarshal(body, &descriptor, true); err != nil {
+	if err := jsonfile.UnmarshalDisallowUnknownFields(body, &descriptor); err != nil {
 		return err
 	}
 

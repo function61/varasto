@@ -3,11 +3,11 @@ package stofuse
 import (
 	"context"
 	"io"
+	"log/slog"
 	"sync"
 	"time"
 
-	"github.com/function61/gokit/logex"
-	"github.com/function61/varasto/pkg/mutexmap"
+	"github.com/function61/gokit/sync/syncutil"
 	"github.com/function61/varasto/pkg/stoclient"
 	"github.com/function61/varasto/pkg/stotypes"
 )
@@ -22,17 +22,17 @@ type BlobData struct {
 type BlobCache struct {
 	lruCache     []*BlobData
 	lruCacheMu   sync.Mutex
-	blobDownload *mutexmap.M
+	blobDownload *syncutil.MutexMap
 	clientConfig stoclient.ClientConfig
-	logl         *logex.Leveled
+	logger       *slog.Logger
 }
 
-func NewBlobCache(clientConfig stoclient.ClientConfig, logl *logex.Leveled) *BlobCache {
+func NewBlobCache(clientConfig stoclient.ClientConfig, logger *slog.Logger) *BlobCache {
 	return &BlobCache{
 		lruCache:     []*BlobData{},
-		blobDownload: mutexmap.New(),
+		blobDownload: syncutil.NewMutexMap(),
 		clientConfig: clientConfig,
-		logl:         logl,
+		logger:       logger,
 	}
 }
 
@@ -50,7 +50,7 @@ func (b *BlobCache) Get(ctx context.Context, ref stotypes.BlobRef, collectionID 
 	subCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
-	b.logl.Debug.Printf("dl %s", ref.AsHex())
+	b.logger.Debug("dl", "ref", ref.AsHex())
 
 	blobContent, blobContentCloser, err := stoclient.DownloadChunk(
 		subCtx,

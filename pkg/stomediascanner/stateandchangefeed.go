@@ -3,7 +3,7 @@ package stomediascanner
 import (
 	"context"
 
-	"github.com/function61/gokit/ezhttp"
+	"github.com/function61/gokit/net/http/ezhttp"
 	"github.com/function61/varasto/pkg/stoclient"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 )
@@ -17,7 +17,7 @@ func discoverChanges(
 	if _, err := ezhttp.Get(
 		ctx,
 		conf.URLBuilder().CollectionChangefeed(after),
-		ezhttp.RespondsJson(&changefeedItems, false),
+		ezhttp.RespondsJSONDisallowUnknownFields(&changefeedItems),
 		ezhttp.AuthBearer(conf.AuthToken),
 		ezhttp.Client(conf.HTTPClient()),
 	); err != nil {
@@ -42,7 +42,7 @@ func fetchServerConfig(ctx context.Context, confKey string, conf *stoclient.Clie
 	if _, err := ezhttp.Get(
 		ctx,
 		conf.URLBuilder().GetConfig(confKey),
-		ezhttp.RespondsJson(&configValue, false),
+		ezhttp.RespondsJSONDisallowUnknownFields(&configValue),
 		ezhttp.AuthBearer(conf.AuthToken),
 		ezhttp.Client(conf.HTTPClient()),
 	); err != nil {

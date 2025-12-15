@@ -5,7 +5,6 @@ package stomvu
 import (
 	"os"
 
-	"github.com/function61/gokit/osutil"
 	"github.com/spf13/cobra"
 )
 
@@ -17,14 +16,12 @@ func fileModificationTimeEntrypoint() *cobra.Command {
 		Use:   "file-modtime",
 		Short: "Sort files based on their modification time",
 		Args:  cobra.NoArgs,
-		Run: func(cmd *cobra.Command, args []string) {
-			osutil.ExitIfError(func() error {
-				if yearMonth {
-					return runOrExplainPlan(fileModificationTimeYearMonth, doIt)
-				} else {
-					return runOrExplainPlan(fileModificationTimeYear, doIt)
-				}
-			}())
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if yearMonth {
+				return runOrExplainPlan(fileModificationTimeYearMonth, doIt)
+			} else {
+				return runOrExplainPlan(fileModificationTimeYear, doIt)
+			}
 		},
 	}
 

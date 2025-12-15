@@ -3,8 +3,8 @@ package docreference
 import (
 	"testing"
 
-	"github.com/function61/gokit/assert"
-	"github.com/function61/gokit/fileexists"
+	"github.com/function61/gokit/os/osutil"
+	"github.com/function61/gokit/testing/assert"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 )
 
@@ -14,16 +14,15 @@ import (
 func TestDocsExistForDocRefs(t *testing.T) {
 	for _, member := range stoservertypes.DocRefMembers {
 		t.Run(string(member), func(t *testing.T) {
-			exists, err := fileexists.Exists("../../" + string(member))
+			exists, err := osutil.Exists("../../" + string(member))
 			assert.Ok(t, err)
-			assert.Assert(t, exists)
+			assert.Equal(t, exists, true)
 		})
 	}
 }
 
 func TestGitHubMaster(t *testing.T) {
-	assert.EqualString(
-		t,
+	assert.Equal(t,
 		GitHubMaster(stoservertypes.DocRefDocsIndexMd),
 		"https://github.com/function61/varasto/blob/master/docs/index.md")
 }

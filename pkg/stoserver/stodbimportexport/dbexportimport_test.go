@@ -3,17 +3,17 @@ package stodbimportexport
 import (
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 )
 
 func TestBackupHeaderWritingAndParsing(t *testing.T) {
 	backupHeader := makeBackupHeader(backupHeaderJSON{NodeID: "RH7j", SchemaVersion: 314})
 
-	assert.EqualString(t, backupHeader, `# Varasto-DB-snapshot{"node_id":"RH7j","schema_version":314}`)
+	assert.Equal(t, backupHeader, `# Varasto-DB-snapshot{"node_id":"RH7j","schema_version":314}`)
 
 	details, err := parseBackupHeader(backupHeader)
-	assert.Assert(t, err == nil)
+	assert.Ok(t, err)
 
-	assert.EqualString(t, details.NodeID, "RH7j")
-	assert.Assert(t, details.SchemaVersion == 314)
+	assert.Equal(t, details.NodeID, "RH7j")
+	assert.Equal(t, details.SchemaVersion, 314)
 }

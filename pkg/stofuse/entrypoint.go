@@ -3,14 +3,13 @@ package stofuse
 
 import (
 	"context"
+	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"os"
-	"path/filepath"
 
-	"github.com/function61/gokit/logex"
-	"github.com/function61/gokit/osutil"
-	"github.com/function61/gokit/taskrunner"
+	"github.com/function61/gokit/os/systemdinstaller"
+	"github.com/function61/gokit/sync/taskrunner"
 	"github.com/function61/varasto/pkg/stoclient"
 	"github.com/spf13/cobra"
 )
@@ -29,18 +28,15 @@ func Entrypoint() *cobra.Command {
 		Use:   "serve",
 		Short: "Mounts a FUSE-based FS to serve collections from Varasto",
 		Args:  cobra.NoArgs,
-		Run: func(cmd *cobra.Command, args []string) {
-			rootLogger := logex.StandardLogger()
-
-			ctx, cancel := context.WithCancel(osutil.CancelOnInterruptOrTerminate(
-				rootLogger))
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx, cancel := context.WithCancel(cmd.Context())
 			defer cancel()
 
 			if stopIfStdinCloses {
-				registerStdinCloseAsCancellationSignal(cancel, rootLogger)
+				registerStdinCloseAsCancellationSignal(cancel)
 			}
 
-			osutil.ExitIfError(serve(ctx, rpcAddr, unmountFirst, rootLogger))
+			return serve(ctx, rpcAddr, unmountFirst)
 		},
 	}
 
@@ -54,40 +50,22 @@ func Entrypoint() *cobra.Command {
 		Use:   "install",
 		Short: "Make this service start automatically on system startup",
 		Args:  cobra.NoArgs,
-		Run: func(cmd *cobra.Command, args []string) {
-			// TODO: use gokit once we can update to version that supports user services
-			const unitContent = `[Unit]
-Description=Varasto FUSE server
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			svc := systemdinstaller.UserService("varasto-fuse", "Varasto FUSE server", systemdinstaller.Args("fuse", "serve"))
 
-[Install]
-WantedBy=default.target
+			if err := systemdinstaller.Install(svc); err != nil {
+				return err
+			}
 
-[Service]
-ExecStart=/usr/bin/sto fuse serve
-Restart=always
-RestartSec=10s
-`
-
-			osutil.ExitIfError(func() error {
-				confDir, err := os.UserConfigDir()
-				if err != nil {
-					return err
-				}
-
-				return os.WriteFile(
-					filepath.Join(confDir, "systemd", "user", "varasto-fuse.service"),
-					[]byte(unitContent),
-					0600)
-			}())
+			fmt.Println(systemdinstaller.EnableAndStartCommandHints(svc))
+			return nil
 		},
 	})
 
 	return cmd
 }
 
-func serve(ctx context.Context, rpcAddr string, unmountFirst bool, logger *log.Logger) error {
-	logl := logex.Levels(logger)
-
+func serve(ctx context.Context, rpcAddr string, unmountFirst bool) error {
 	conf, err := stoclient.ReadConfig()
 	if err != nil {
 		return err
@@ -96,7 +74,7 @@ func serve(ctx context.Context, rpcAddr string, unmountFirst bool, logger *log.L
 	// connects RPC API and FUSE server together
 	sigs := newSigs()
 
-	tasks := taskrunner.New(ctx, logger)
+	tasks := taskrunner.New(ctx, slog.Default())
 
 	// do this before starting other tasks, because we're not cancelling the tasks that
 	// come after rpcStart()
@@ -107,19 +85,18 @@ func serve(ctx context.Context, rpcAddr string, unmountFirst bool, logger *log.L
 	}
 
 	tasks.Start("fusesrv", func(ctx context.Context) error {
-		return fuseServe(ctx, sigs, *conf, unmountFirst, logl)
+		return fuseServe(ctx, sigs, *conf, unmountFirst)
 	})
 
 	return tasks.Wait()
 }
 
-func registerStdinCloseAsCancellationSignal(cancel context.CancelFunc, logger *log.Logger) {
+func registerStdinCloseAsCancellationSignal(cancel context.CancelFunc) {
 	go func() {
 		// wait for stdin EOF (or otherwise broken pipe)
 		_, _ = io.Copy(io.Discard, os.Stdin)
 
-		logex.Levels(logger).Error.Println(
-			"parent process died (detected by closed stdin) - stopping")
+		slog.Warn("parent process died (detected by closed stdin) - stopping")
 
 		cancel()
 	}()

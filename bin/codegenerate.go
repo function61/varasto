@@ -5,8 +5,8 @@ import (
 
 	"github.com/function61/eventkit/codegen"
 	"github.com/function61/eventkit/codegen/codegentemplates"
-	"github.com/function61/gokit/dynversion/precompilationversion"
-	"github.com/function61/gokit/osutil"
+	"github.com/function61/gokit/app/dynversion/precompilationversion"
+	"github.com/function61/gokit/os/osutil"
 )
 
 //go:generate go run codegenerate.go

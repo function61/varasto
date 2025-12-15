@@ -3,9 +3,9 @@
 package fssnapshot
 
 import (
-	"log"
+	"log/slog"
 )
 
-func PlatformSpecificSnapshotter(logger *log.Logger) Snapshotter {
+func PlatformSpecificSnapshotter(logger *slog.Logger) Snapshotter {
 	return LvmSnapshotter("1GB", logger)
 }

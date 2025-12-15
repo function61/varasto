@@ -3,25 +3,24 @@ package stomediascanner
 import (
 	"context"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"time"
 
-	"github.com/function61/gokit/httpauth"
-	"github.com/function61/gokit/logex"
+	"github.com/function61/gokit/net/http/httpauth"
 	"github.com/function61/varasto/pkg/stoclient"
 	"github.com/function61/varasto/pkg/stomediascanner/stomediascantypes"
 )
 
 type Controller struct {
 	clientConf *stoclient.ClientConfig
-	logl       *logex.Leveled
+	logger     *slog.Logger
 }
 
 func NewController(
 	router *http.ServeMux,
 	mwares httpauth.MiddlewareChainMap,
-	logger *log.Logger,
+	logger *slog.Logger,
 ) (*Controller, error) {
 	clientConf, err := stoclient.ReadConfig()
 	if err != nil {
@@ -30,7 +29,7 @@ func NewController(
 
 	c := &Controller{
 		clientConf: clientConf,
-		logl:       logex.Levels(logger),
+		logger:     logger,
 	}
 
 	stomediascantypes.RegisterRoutes(c, mwares, func(method, path string, fn http.HandlerFunc) {
@@ -47,13 +46,7 @@ func (c *Controller) TriggerScan(rctx *httpauth.RequestContext, w http.ResponseW
 	// a = "allow destructive changes"
 	moveNamedThumbnails := mode == "a"
 
-	if err := collectionThumbnails(
-		r.Context(),
-		collectionID,
-		moveNamedThumbnails,
-		c.clientConf,
-		c.logl,
-	); err != nil {
+	if err := collectionThumbnails(r.Context(), collectionID, moveNamedThumbnails, c.clientConf); err != nil {
 		http.Error(w, fmt.Errorf("collectionThumbnails: %w", err).Error(), http.StatusInternalServerError)
 	}
 }
@@ -76,7 +69,7 @@ func (c *Controller) runTask(ctx context.Context) error {
 	// so we can detect if we need to save
 	serverState := state
 
-	c.logl.Debug.Printf("start state at: %s", state)
+	c.logger.Debug("start state discovered", "state", state)
 
 	// save progress to server on this interval. it doesn't matter much if we lose any progress
 	// tracking, since we'd just revisit some already processed collections and we'd just
@@ -88,7 +81,7 @@ func (c *Controller) runTask(ctx context.Context) error {
 			return nil
 		}
 
-		c.logl.Info.Printf("state advanced to %s (from %s); saving to server", state, serverState)
+		c.logger.Info("saving advance of state to server", "state", state, "serverState", serverState)
 
 		if err := setState(ctx, state, c.clientConf); err != nil {
 			return err
@@ -106,7 +99,7 @@ func (c *Controller) runTask(ctx context.Context) error {
 		}
 
 		for _, item := range changefeed {
-			if err := collectionThumbnails(ctx, item.CollectionId, false, c.clientConf, c.logl); err != nil {
+			if err := collectionThumbnails(ctx, item.CollectionId, false, c.clientConf); err != nil {
 				return fmt.Errorf("collectionThumbnails: %w", err)
 			}
 
@@ -130,7 +123,7 @@ func (c *Controller) runTask(ctx context.Context) error {
 				return err
 			}
 		case <-time.After(3 * time.Second): // sleep for a while as not to hammer the server
-			c.logl.Debug.Printf("polling; last time processed (%d) changefeed items\n", len(changefeed))
+			c.logger.Debug("polling", "previousIterationItemCount", len(changefeed))
 		}
 	}
 }

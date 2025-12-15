@@ -2,11 +2,10 @@ package stoserver
 
 import (
 	"fmt"
-	"log"
+	"log/slog"
 	"strings"
 	"time"
 
-	"github.com/function61/gokit/logex"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/stotypes"
@@ -36,17 +35,14 @@ import (
 	Migration: automatic
 */
 
-func validateSchemaVersionAndMigrateIfNeeded(db *bbolt.DB, logger *log.Logger) error {
+func validateSchemaVersionAndMigrateIfNeeded(db *bbolt.DB, logger *slog.Logger) error {
 	tx, err := db.Begin(true)
 	if err != nil {
 		return err
 	}
 	defer func() { ignoreError(tx.Rollback()) }()
 
-	if err := validateSchemaVersionAndMigrateIfNeededInternal(
-		tx,
-		logex.Prefix("SchemaMigration", logger),
-	); err != nil {
+	if err := validateSchemaVersionAndMigrateIfNeededInternal(tx, logger); err != nil {
 		return err
 	}
 
@@ -54,7 +50,7 @@ func validateSchemaVersionAndMigrateIfNeeded(db *bbolt.DB, logger *log.Logger) e
 }
 
 // returns blorm.ErrBucketNotFound if bootstrap required
-func validateSchemaVersionAndMigrateIfNeededInternal(tx *bbolt.Tx, logger *log.Logger) error {
+func validateSchemaVersionAndMigrateIfNeededInternal(tx *bbolt.Tx, logger *slog.Logger) error {
 	// the migrations will continue until morale improves
 	for {
 		schemaVersionInDB, err := stodb.ReadSchemaVersion(tx)
@@ -67,17 +63,9 @@ func validateSchemaVersionAndMigrateIfNeededInternal(tx *bbolt.Tx, logger *log.L
 			return nil
 		}
 
-		logex.Levels(logger).Info.Printf(
-			"schemaVersionInDb %d, CurrentSchemaVersion %d",
-			schemaVersionInDB,
-			stodb.CurrentSchemaVersion)
-
 		schemaVersionAfterMigration := schemaVersionInDB + 1
 
-		logex.Levels(logger).Info.Printf(
-			"migrating from %d -> %d",
-			schemaVersionInDB,
-			schemaVersionAfterMigration)
+		logger.Info("starting schema migration", "schemaVersionInDB", schemaVersionInDB, "currentDestination", schemaVersionAfterMigration, "finalDestination", stodb.CurrentSchemaVersion)
 
 		if err := migrate(schemaVersionInDB, tx); err != nil {
 			return err

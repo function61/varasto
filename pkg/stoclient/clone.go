@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/function61/gokit/ezhttp"
-	"github.com/function61/gokit/fileexists"
+	"github.com/function61/gokit/net/http/ezhttp"
+	"github.com/function61/gokit/os/osutil"
 	"github.com/function61/varasto/pkg/stateresolver"
 	"github.com/function61/varasto/pkg/stotypes"
 	"github.com/function61/varasto/pkg/stoutils"
@@ -99,7 +99,7 @@ func cloneCollection(
 		path: path,
 	}
 
-	dirAlreadyExists, err := fileexists.Exists(halfBakedWd.Join("/"))
+	dirAlreadyExists, err := osutil.Exists(halfBakedWd.Join("/"))
 	if err != nil {
 		return err
 	}
@@ -194,7 +194,7 @@ func (c *Client) FetchCollectionMetadata(
 		ctx,
 		c.conf.URLBuilder().GetCollection(id),
 		ezhttp.AuthBearer(c.conf.AuthToken),
-		ezhttp.RespondsJson(collection, false),
+		ezhttp.RespondsJSONDisallowUnknownFields(collection),
 		ezhttp.Client(c.conf.HTTPClient()),
 	); err != nil {
 		return nil, fmt.Errorf("FetchCollectionMetadata(%s): %w", id, translate404ToFSErrNotExist(err))

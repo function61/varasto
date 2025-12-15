@@ -3,11 +3,11 @@ package seasonepisodedetector
 import (
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 )
 
 func TestSeasonDesignation(t *testing.T) {
-	assert.EqualString(t, Detect("Simpsons 07x01 - Who Shot Mr Burns (Part 2)").SeasonDesignation(), "S07")
+	assert.Equal(t, Detect("Simpsons 07x01 - Who Shot Mr Burns (Part 2)").SeasonDesignation(), "S07")
 }
 
 func TestDetect(t *testing.T) {
@@ -44,7 +44,7 @@ func TestDetect(t *testing.T) {
 				output = "nomatch"
 			}
 
-			assert.EqualString(t, output, tc.expect)
+			assert.Equal(t, output, tc.expect)
 		})
 	}
 }

@@ -3,7 +3,7 @@ package stoutils
 import (
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 )
 
 func TestIsMaybeCompressible(t *testing.T) {
@@ -59,7 +59,7 @@ func TestIsMaybeCompressible(t *testing.T) {
 
 	for _, tc := range tcs {
 		t.Run(tc.filename, func(t *testing.T) {
-			assert.Assert(t, IsMaybeCompressible(tc.filename) == tc.expectedMaybeCompressible)
+			assert.Equal(t, IsMaybeCompressible(tc.filename), tc.expectedMaybeCompressible)
 		})
 	}
 }

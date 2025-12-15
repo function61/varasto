@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 	"github.com/function61/varasto/pkg/stotypes"
 	"github.com/function61/varasto/pkg/stoutils"
 )
@@ -19,34 +19,34 @@ func TestComputeStateAt(t *testing.T) {
 		Changesets: []stotypes.CollectionChangeset{},
 	}
 
-	assert.Assert(t, len(coll.Changesets) == 0)
-	assert.EqualString(t, dumpState(coll, coll.Head), `
+	assert.Equal(t, len(coll.Changesets), 0)
+	assert.Equal(t, dumpState(coll, coll.Head), `
 `)
 
 	coll = pushChangeset(coll, stotypes.NoParentID, creates("a.txt", 11), creates("b.txt", 22))
 
-	assert.Assert(t, len(coll.Changesets) == 1)
-	assert.EqualString(t, dumpState(coll, coll.Head), `a.txt (size 11)
+	assert.Equal(t, len(coll.Changesets), 1)
+	assert.Equal(t, dumpState(coll, coll.Head), `a.txt (size 11)
 b.txt (size 22)
 `)
 
 	coll = pushChangeset(coll, coll.Head, creates("c.txt", 33), updates("b.txt", 44))
 
-	assert.Assert(t, len(coll.Changesets) == 2)
-	assert.EqualString(t, dumpState(coll, coll.Head), `a.txt (size 11)
+	assert.Equal(t, len(coll.Changesets), 2)
+	assert.Equal(t, dumpState(coll, coll.Head), `a.txt (size 11)
 b.txt (size 44)
 c.txt (size 33)
 `)
 
 	coll = pushChangeset(coll, coll.Head, deletes("a.txt"))
 
-	assert.Assert(t, len(coll.Changesets) == 3)
-	assert.EqualString(t, dumpState(coll, coll.Head), `b.txt (size 44)
+	assert.Equal(t, len(coll.Changesets), 3)
+	assert.Equal(t, dumpState(coll, coll.Head), `b.txt (size 44)
 c.txt (size 33)
 `)
 
 	// now go back in time to 2nd changeset
-	assert.EqualString(t, dumpState(coll, coll.Changesets[1].ID), `a.txt (size 11)
+	assert.Equal(t, dumpState(coll, coll.Changesets[1].ID), `a.txt (size 11)
 b.txt (size 44)
 c.txt (size 33)
 `)

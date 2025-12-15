@@ -2,13 +2,12 @@ package stofuse
 
 import (
 	"context"
+	"net"
 	"net/http"
 
-	"github.com/function61/gokit/httpauth"
-	"github.com/function61/gokit/httputils"
-	"github.com/function61/gokit/logex"
-	"github.com/function61/gokit/taskrunner"
-	"github.com/function61/varasto/pkg/gokitbp"
+	"github.com/function61/gokit/net/http/httpauth"
+	"github.com/function61/gokit/net/http/httputils"
+	"github.com/function61/gokit/sync/taskrunner"
 	"github.com/function61/varasto/pkg/stofuse/stofusetypes"
 	"github.com/function61/varasto/pkg/stoutils"
 )
@@ -24,27 +23,24 @@ func (h *handlers) FuseUnmountAll(rctx *httpauth.RequestContext, w http.Response
 func rpcStart(addr string, sigs *sigFabric, tasks *taskrunner.Runner) error {
 	router := http.NewServeMux()
 
-	var han stofusetypes.HttpHandlers = &handlers{sigs}
+	han := stofusetypes.HttpHandlers(&handlers{sigs})
 
 	stofusetypes.RegisterRoutes(han, createDummyMiddlewares(), func(method, path string, fn http.HandlerFunc) {
 		router.HandleFunc(method+" "+path, fn)
 	})
 
-	listener, err := stoutils.CreateTCPOrDomainSocketListener(addr, logex.Levels(logex.Discard))
-	if err != nil {
-		return err
-	}
-
 	srv := &http.Server{
 		Handler:           router,
-		ReadHeaderTimeout: gokitbp.DefaultReadHeaderTimeout,
+		ReadHeaderTimeout: httputils.DefaultReadHeaderTimeout,
 	}
 
-	tasks.Start("rpc "+addr, func(_ context.Context) error {
-		return httputils.RemoveGracefulServerClosedError(srv.Serve(listener))
-	})
+	tasks.Start("rpc "+addr, func(ctx context.Context) error {
+		return stoutils.ListenTCPOrUnixSocket(addr, func(listener net.Listener) error {
+			defer listener.Close()
 
-	tasks.Start("rpcshutdowner", httputils.ServerShutdownTask(srv))
+			return httputils.CancelableServer(ctx, srv, func() error { return srv.Serve(listener) })
+		})
+	})
 
 	return nil
 }

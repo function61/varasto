@@ -4,11 +4,11 @@ package stoserver
 import (
 	"context"
 	"fmt"
+	"io"
+	"log/slog"
 	"os"
 
-	"github.com/function61/gokit/logex"
-	"github.com/function61/gokit/osutil"
-	"github.com/function61/gokit/systemdinstaller"
+	"github.com/function61/gokit/os/systemdinstaller"
 	"github.com/function61/varasto/pkg/logtee"
 	"github.com/function61/varasto/pkg/restartcontroller"
 	"github.com/function61/varasto/pkg/stomediascanner"
@@ -16,26 +16,32 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func serverMain() error {
-	logTail := logtee.NewStringTail(50)
-
+func serverMain(ctx context.Context) error {
 	// writes to upstream all end up in the sink, but logTail.Snapshot() only
 	// returns the last "capacity" lines
-	rootLogger := logex.StandardLoggerTo(logtee.NewLineSplitterTee(os.Stderr, func(line string) {
-		logTail.Write(line)
-	}))
+	logTail := logtee.NewStringTail(50)
 
-	restartable := restartcontroller.New(logex.Prefix("restartcontroller", rootLogger))
+	// adapts slog handler to convert record to text and output it to our log tail
+	logTailAdapterHandler := slog.NewTextHandler(logtee.NewLineSplitterTee(io.Discard, func(line string) {
+		logTail.Write(line)
+	}), &slog.HandlerOptions{})
+
+	dummyCtx := context.Background()
+	rootLogger := slog.New(&teeHandler{
+		inner: slog.Default().Handler(),
+		cb: func(record slog.Record) {
+			_ = logTailAdapterHandler.Handle(dummyCtx, record)
+		},
+	})
+	slog.SetDefault(rootLogger)
+
+	restartable := restartcontroller.New(rootLogger.With("subsystem", "restartcontroller"))
 
 	return restartable.Run(
-		osutil.CancelOnInterruptOrTerminate(rootLogger),
+		ctx,
 		func(ctx context.Context) error {
 			// we'll pass restart API to the server so it can request us to restart itself
-			return runServer(
-				ctx,
-				rootLogger,
-				logTail,
-				restartable)
+			return runServer(ctx, rootLogger, logTail, restartable)
 		})
 }
 
@@ -44,8 +50,8 @@ func Entrypoint() *cobra.Command {
 		Use:   "server",
 		Short: "Starts the server component",
 		Args:  cobra.NoArgs,
-		Run: func(cmd *cobra.Command, args []string) {
-			osutil.ExitIfError(serverMain())
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return serverMain(cmd.Context())
 		},
 	}
 
@@ -53,11 +59,13 @@ func Entrypoint() *cobra.Command {
 		Use:   "dbimport",
 		Short: "Imports database",
 		Args:  cobra.NoArgs,
-		Run: func(cmd *cobra.Command, args []string) {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			scf, err := readServerConfigFile()
-			osutil.ExitIfError(err)
+			if err != nil {
+				return err
+			}
 
-			osutil.ExitIfError(stodbimportexport.Import(os.Stdin, scf.DBLocation))
+			return stodbimportexport.Import(os.Stdin, scf.DBLocation)
 		},
 	})
 
@@ -65,13 +73,15 @@ func Entrypoint() *cobra.Command {
 		Use:   "install",
 		Short: "Installs systemd unit file to make Varasto start on system boot",
 		Args:  cobra.NoArgs,
-		Run: func(cmd *cobra.Command, args []string) {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			// systemd doesn't set HOME env, and at least our thumbnailer and FUSE projector
 			// need it to read Varasto client config to be able to reach the server process
 			homeDir, err := os.UserHomeDir()
-			osutil.ExitIfError(err)
+			if err != nil {
+				return err
+			}
 
-			serviceFile := systemdinstaller.SystemdServiceFile(
+			serviceFile := systemdinstaller.Service(
 				"varasto",
 				"Varasto server",
 				systemdinstaller.Args("server"),
@@ -79,9 +89,12 @@ func Entrypoint() *cobra.Command {
 				systemdinstaller.Docs("https://github.com/function61/varasto", "https://function61.com/"),
 				systemdinstaller.RequireNetworkOnline)
 
-			osutil.ExitIfError(systemdinstaller.Install(serviceFile))
+			if err := systemdinstaller.Install(serviceFile); err != nil {
+				return err
+			}
 
-			fmt.Println(systemdinstaller.GetHints(serviceFile))
+			fmt.Println(systemdinstaller.EnableAndStartCommandHints(serviceFile))
+			return nil
 		},
 	})
 

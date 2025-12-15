@@ -3,14 +3,14 @@ package stofuse
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"time"
 
 	"bazil.org/fuse"
 	"bazil.org/fuse/fs"
-	"github.com/function61/gokit/logex"
-	"github.com/function61/gokit/retry"
+	"github.com/function61/gokit/app/retry"
 	"github.com/function61/varasto/pkg/stoclient"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 )
@@ -26,13 +26,9 @@ var home = func() string {
 	return val
 }()
 
-func fuseServe(
-	ctx context.Context,
-	sigs *sigFabric,
-	conf stoclient.ClientConfig,
-	unmountFirst bool,
-	logl *logex.Leveled,
-) error {
+func fuseServe(ctx context.Context, sigs *sigFabric, conf stoclient.ClientConfig, unmountFirst bool) error {
+	logger := slog.Default()
+
 	if conf.FuseMountPath == "" {
 		return errors.New("FuseMountPath not set")
 	}
@@ -65,7 +61,7 @@ func fuseServe(
 	}
 	defer fuseConn.Close()
 
-	srv := NewFsServer(conf.Client(), conf.FuseMountPath, logl)
+	srv := NewFsServer(conf.Client(), conf.FuseMountPath, logger)
 
 	byIDDir := NewByIDDir(srv)
 
@@ -95,7 +91,7 @@ func fuseServe(
 
 		// retrying because unmount will fail if any process is accessing the mount
 		if err := retry.Retry(ctx, tryUnmount, retry.DefaultBackoff(), func(err error) {
-			logl.Error.Printf("tryUnmount: %v", err)
+			logger.Error("tryUnmount", "err", err)
 		}); err != nil {
 			panic(err)
 		}
@@ -122,7 +118,7 @@ func fuseServe(
 		return err
 	}
 
-	logl.Info.Println("VarastoFS server started")
+	logger.Info("VarastoFS server started")
 
 	if err := fs.Serve(fuseConn, varastoFsRoot); err != nil {
 		return err
@@ -142,15 +138,15 @@ type FsServer struct {
 	client        *stoclient.Client
 	blobCache     *BlobCache
 	fuseMountPath string // needed for making absolute symlinks
-	logl          *logex.Leveled
+	logger        *slog.Logger
 }
 
-func NewFsServer(client *stoclient.Client, fuseMountPath string, logl *logex.Leveled) *FsServer {
+func NewFsServer(client *stoclient.Client, fuseMountPath string, logger *slog.Logger) *FsServer {
 	return &FsServer{
 		client:        client,
-		blobCache:     NewBlobCache(client.Config(), logl),
+		blobCache:     NewBlobCache(client.Config(), logger),
 		fuseMountPath: fuseMountPath,
-		logl:          logl,
+		logger:        logger,
 	}
 }
 

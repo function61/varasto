@@ -11,8 +11,8 @@ import (
 
 	"bazil.org/fuse"
 	"bazil.org/fuse/fs"
-	"github.com/function61/gokit/fileexists"
-	"github.com/function61/gokit/jsonfile"
+	"github.com/function61/gokit/encoding/jsonfile"
+	"github.com/function61/gokit/os/osutil"
 	"github.com/function61/varasto/pkg/stoclient"
 	"github.com/function61/varasto/pkg/stotypes"
 )
@@ -66,7 +66,7 @@ func mkFsSafe(input string) string {
 }
 
 func makeMountpointIfRequired(mountpoint string) error {
-	mountpointExists, err := fileexists.Exists(mountpoint)
+	mountpointExists, err := osutil.Exists(mountpoint)
 	if err != nil {
 		return err
 	}

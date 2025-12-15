@@ -5,8 +5,8 @@ import (
 	"path"
 	"strings"
 
-	"github.com/function61/gokit/cryptorandombytes"
-	"github.com/function61/gokit/hashverifyreader"
+	"github.com/function61/gokit/crypto/cryptoutil"
+	"github.com/function61/gokit/io/hashverifyreader"
 	"github.com/function61/varasto/pkg/stotypes"
 	"github.com/minio/sha256-simd"
 )
@@ -34,15 +34,20 @@ var NewKeyEncryptionKeyID = shortID
 var NewAPIKeySecret = cryptoLongID
 
 func shortID() string {
-	return cryptorandombytes.Base64UrlWithoutLeadingDash(3)
+	return cryptoutil.RandBase64UrlWithoutLeadingDash(3)
+}
+
+func mediumID() string {
+	return cryptoutil.RandBase64UrlWithoutLeadingDash(6)
 }
 
 func longID() string {
-	return cryptorandombytes.Base64UrlWithoutLeadingDash(8)
+	// NOTE: this has slight inefficiency as 8*1.33 is not round number
+	return cryptoutil.RandBase64UrlWithoutLeadingDash(8)
 }
 
 func cryptoLongID() string {
-	return cryptorandombytes.Base64UrlWithoutLeadingDash(32)
+	return cryptoutil.RandBase64UrlWithoutLeadingDash(32)
 }
 
 func IsMaybeCompressible(filename string) bool {

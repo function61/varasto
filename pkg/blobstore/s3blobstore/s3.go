@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"os"
 	"strings"
 
@@ -17,7 +17,6 @@ import (
 	"github.com/aws/aws-sdk-go/aws/credentials"
 	"github.com/aws/aws-sdk-go/aws/session"
 	"github.com/aws/aws-sdk-go/service/s3"
-	"github.com/function61/gokit/logex"
 	"github.com/function61/varasto/pkg/blobstore"
 	"github.com/function61/varasto/pkg/stotypes"
 )
@@ -30,12 +29,12 @@ type BucketContext struct {
 type s3blobstore struct {
 	blobNamer *s3BlobNamer
 	bucket    *BucketContext
-	logl      *logex.Leveled
+	log       *slog.Logger
 }
 
 var _ blobstore.Driver = (*s3blobstore)(nil)
 
-func New(opts string, logger *log.Logger) (blobstore.Driver, error) {
+func New(opts string, logger *slog.Logger) (*s3blobstore, error) {
 	conf, err := deserializeConfig(opts)
 	if err != nil {
 		return nil, err
@@ -57,15 +56,13 @@ func New(opts string, logger *log.Logger) (blobstore.Driver, error) {
 
 	bucket := &BucketContext{
 		Name: &conf.Bucket,
-		S3: s3.New(
-			awsSession,
-			config),
+		S3:   s3.New(awsSession, config),
 	}
 
 	return &s3blobstore{
 		blobNamer: &s3BlobNamer{conf.Prefix},
 		bucket:    bucket,
-		logl:      logex.Levels(logger),
+		log:       logger,
 	}, nil
 }
 

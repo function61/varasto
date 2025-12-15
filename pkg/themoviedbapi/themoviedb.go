@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/function61/gokit/ezhttp"
+	"github.com/function61/gokit/net/http/ezhttp"
 )
 
 type Client struct {
@@ -37,7 +37,7 @@ func (c *Client) OpenMovie(ctx context.Context, id string) (*Movie, error) {
 	if _, err := ezhttp.Get(
 		ctx,
 		endpointV3("/movie/"+id+"?api_key="+c.apiKey+"&append_to_response=external_ids"),
-		ezhttp.RespondsJson(res, true)); err != nil {
+		ezhttp.RespondsJSONAllowUnknownFields(res)); err != nil {
 		return nil, err
 	}
 
@@ -61,7 +61,7 @@ func (c *Client) OpenTv(ctx context.Context, id string) (*Tv, error) {
 	if _, err := ezhttp.Get(
 		ctx,
 		endpointV3("/tv/"+id+"?api_key="+c.apiKey+"&append_to_response=external_ids"),
-		ezhttp.RespondsJson(res, true)); err != nil {
+		ezhttp.RespondsJSONAllowUnknownFields(res)); err != nil {
 		return nil, err
 	}
 
@@ -80,7 +80,7 @@ func (c *Client) GetSeasonEpisodes(ctx context.Context, seasonNumber int, tvID s
 	if _, err := ezhttp.Get(
 		ctx,
 		endpointV3("/tv/"+tvID+"/season/"+strconv.Itoa(seasonNumber)+"?api_key="+c.apiKey),
-		ezhttp.RespondsJson(&res, true)); err != nil {
+		ezhttp.RespondsJSONAllowUnknownFields(&res)); err != nil {
 		return nil, err
 	}
 
@@ -101,7 +101,7 @@ func (c *Client) GetEpisodeExternalIDs(
 	if _, err := ezhttp.Get(
 		ctx,
 		endpointV3("/tv/"+tvID+"/season/"+strconv.Itoa(seasonNumber)+"/episode/"+strconv.Itoa(episodeNumber)+"/external_ids?api_key="+c.apiKey),
-		ezhttp.RespondsJson(&res, true)); err != nil {
+		ezhttp.RespondsJSONAllowUnknownFields(&res)); err != nil {
 		return nil, fmt.Errorf("GetEpisodeExternalIds: %w", err)
 	}
 
@@ -120,7 +120,7 @@ func (c *Client) MultiSearch(ctx context.Context, query string) ([]MultiSearchRe
 	if _, err := ezhttp.Get(
 		ctx,
 		endpointV3("/search/multi?api_key="+c.apiKey+"&query="+url.QueryEscape(query)),
-		ezhttp.RespondsJson(&res, true)); err != nil {
+		ezhttp.RespondsJSONAllowUnknownFields(&res)); err != nil {
 		return nil, err
 	}
 
@@ -129,13 +129,13 @@ func (c *Client) MultiSearch(ctx context.Context, query string) ([]MultiSearchRe
 
 func (c *Client) MovieCredits(ctx context.Context, id string) (*Credits, error) {
 	credits := &Credits{}
-	_, err := ezhttp.Get(ctx, endpointV3("/movie/"+id+"/credits?api_key="+c.apiKey), ezhttp.RespondsJson(credits, true))
+	_, err := ezhttp.Get(ctx, endpointV3("/movie/"+id+"/credits?api_key="+c.apiKey), ezhttp.RespondsJSONAllowUnknownFields(credits))
 	return credits, err
 }
 
 func (c *Client) TVCredits(ctx context.Context, id string, season int, episode int) (*Credits, error) {
 	credits := &Credits{}
-	_, err := ezhttp.Get(ctx, endpointV3(fmt.Sprintf("/tv/%s/season/%d/episode/%d/credits?api_key=%s", id, season, episode, c.apiKey)), ezhttp.RespondsJson(credits, true))
+	_, err := ezhttp.Get(ctx, endpointV3(fmt.Sprintf("/tv/%s/season/%d/episode/%d/credits?api_key=%s", id, season, episode, c.apiKey)), ezhttp.RespondsJSONAllowUnknownFields(credits))
 	return credits, err
 }
 
@@ -163,7 +163,7 @@ func (c *Client) findMovieOrTvByImdbID(ctx context.Context, imdbID string, expec
 	if _, err := ezhttp.Get(
 		ctx,
 		endpointV3("/find/"+imdbID+"?external_source=imdb_id&api_key="+c.apiKey),
-		ezhttp.RespondsJson(&res, true)); err != nil {
+		ezhttp.RespondsJSONAllowUnknownFields(&res)); err != nil {
 		return "", err
 	}
 

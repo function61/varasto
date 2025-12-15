@@ -5,8 +5,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/function61/gokit/fileexists"
-	"github.com/function61/gokit/jsonfile"
+	"github.com/function61/gokit/encoding/jsonfile"
+	"github.com/function61/gokit/os/osutil"
 	"github.com/function61/varasto/pkg/stotypes"
 )
 
@@ -56,7 +56,7 @@ func NewWorkdirLocation(path string) (*workdirLocation, error) {
 	defer statefile.Close()
 
 	loc.manifest = &BupManifest{}
-	return loc, jsonfile.Unmarshal(statefile, loc.manifest, true)
+	return loc, jsonfile.UnmarshalDisallowUnknownFields(statefile, loc.manifest)
 }
 
 func statefileExists(path string) (bool, error) {
@@ -66,7 +66,7 @@ func statefileExists(path string) (bool, error) {
 		path: path,
 	}
 
-	return fileexists.Exists(halfBakedWd.Join(LocalStatefile))
+	return osutil.Exists(halfBakedWd.Join(LocalStatefile))
 }
 
 func assertStatefileNotExists(path string) error {

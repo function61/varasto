@@ -8,9 +8,9 @@ import (
 	"log"
 	"time"
 
-	"github.com/function61/gokit/ezhttp"
-	"github.com/function61/gokit/retry"
-	"github.com/function61/varasto/pkg/mutexmap"
+	"github.com/function61/gokit/app/retry"
+	"github.com/function61/gokit/net/http/ezhttp"
+	"github.com/function61/gokit/sync/syncutil"
 	"github.com/function61/varasto/pkg/stotypes"
 )
 
@@ -68,7 +68,7 @@ type backgroundUploader struct {
 	uploadersDone        chan error
 	cancelCh             chan any
 	uploadProgress       UploadProgressListener
-	blobAlreadyUploading *mutexmap.M // keyed by blob ref
+	blobAlreadyUploading *syncutil.MutexMap // keyed by blob ref
 }
 
 func NewBackgroundUploader(
@@ -84,10 +84,10 @@ func NewBackgroundUploader(
 		clientConfig:         clientConfig,
 		cancelCh:             make(chan any),
 		uploadProgress:       uploadProgress,
-		blobAlreadyUploading: mutexmap.New(),
+		blobAlreadyUploading: syncutil.NewMutexMap(),
 	}
 
-	for i := 0; i < n; i++ {
+	for range n {
 		go func() {
 			b.uploadersDone <- b.runOneUploader()
 		}()
@@ -120,7 +120,7 @@ func (b *backgroundUploader) WaitFinished() error {
 
 	close(b.uploadJobs)
 
-	for i := 0; i < n; i++ {
+	for range n {
 		if err := <-b.uploadersDone; err != nil {
 			return fmt.Errorf("at least one uploader encountered job error: %v", err)
 		}

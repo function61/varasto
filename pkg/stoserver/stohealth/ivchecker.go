@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/function61/varasto/pkg/duration"
+	"github.com/function61/gokit/time/timeutil"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/stotypes"
@@ -73,7 +73,7 @@ func sinceHumanReadable(since time.Duration) string {
 		return "Never checked"
 	}
 
-	return fmt.Sprintf("%s since last check", duration.Humanize(since))
+	return fmt.Sprintf("%s since last check", timeutil.HumanizeDuration(since))
 }
 
 func ignoreError(err error) {

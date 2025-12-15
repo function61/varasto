@@ -6,7 +6,7 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -15,14 +15,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/function61/eventhorizon/pkg/ehevent"
 	"github.com/function61/eventkit/eventlog"
-	"github.com/function61/gokit/cryptoutil"
-	"github.com/function61/gokit/dynversion"
-	"github.com/function61/gokit/httputils"
-	"github.com/function61/gokit/jsonfile"
-	"github.com/function61/gokit/logex"
-	"github.com/function61/gokit/taskrunner"
+	"github.com/function61/gokit/app/dynversion"
+	"github.com/function61/gokit/crypto/cryptoutil"
+	"github.com/function61/gokit/encoding/jsonfile"
+	"github.com/function61/gokit/net/http/httputils"
+	"github.com/function61/gokit/sync/taskrunner"
 	"github.com/function61/varasto/internal/f61ui"
 	"github.com/function61/varasto/pkg/blobstore"
 	"github.com/function61/varasto/pkg/blobstore/googledriveblobstore"
@@ -31,7 +29,6 @@ import (
 	"github.com/function61/varasto/pkg/blorm"
 	"github.com/function61/varasto/pkg/childprocesscontroller"
 	"github.com/function61/varasto/pkg/frontend"
-	"github.com/function61/varasto/pkg/gokitbp"
 	"github.com/function61/varasto/pkg/logtee"
 	"github.com/function61/varasto/pkg/restartcontroller"
 	"github.com/function61/varasto/pkg/scheduler"
@@ -58,18 +55,11 @@ type ServerConfigFile struct {
 	DisableMediaScanner          bool   `json:"disable_media_scanner"`
 }
 
-func runServer(
-	ctx context.Context,
-	logger *log.Logger,
-	logTail *logtee.StringTail,
-	restarter *restartcontroller.Controller,
-) error {
+func runServer(ctx context.Context, logger *slog.Logger, logTail *logtee.StringTail, restarter *restartcontroller.Controller) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	confReloader := &configReloader{restarter: restarter}
-
-	logl := logex.Levels(logger)
 
 	serverConfigFile, err := readServerConfigFile()
 	if err != nil {
@@ -90,7 +80,7 @@ func runServer(
 		}
 
 		// was not found error => run bootstrap
-		if err := stodb.Bootstrap(db, logex.Prefix("bootstrap", logger)); err != nil {
+		if err := stodb.Bootstrap(db, logger.With("subsystem", "bootstrap")); err != nil {
 			return err
 		}
 
@@ -100,7 +90,7 @@ func runServer(
 		}
 	}
 
-	tasks := taskrunner.New(ctx, logger)
+	tasks := taskrunner.New(ctx, slog.Default())
 
 	withErrButWaitTasks := func(err error) error {
 		// no harm in double-canceling if context was already canceled
@@ -128,10 +118,10 @@ func runServer(
 		httpMount: "/api/mediascanner",
 		enabled:   !serverConfigFile.DisableMediaScanner,
 		controller: childprocesscontroller.New(
-			[]string{os.Args[0], "server", stomediascanner.Verb, "--addr", "domainsocket://" + mediascannerSockAddr},
+			[]string{os.Args[0], "server", stomediascanner.Verb, "--addr", "unix://" + mediascannerSockAddr},
 			"Media scanner",
-			logex.Prefix("manager(mediascanner)", logger),
-			logex.Prefix("mediascanner", logger),
+			logger.With("subsystem", "manager(mediascanner)"),
+			logger.With("subsystem", "mediascanner"),
 			func(task func(context.Context) error) { tasks.Start("manager(mediascanner)", task) }),
 		sockPath: mediascannerSockAddr,
 	}
@@ -143,10 +133,10 @@ func runServer(
 		httpMount: "/api/fuse",
 		enabled:   false,
 		controller: childprocesscontroller.New(
-			[]string{os.Args[0], "fuse", "serve", "--stop-if-stdin-closes", "--addr=domainsocket://" + fuseProjectorSockAddr},
+			[]string{os.Args[0], "fuse", "serve", "--stop-if-stdin-closes", "--addr=unix://" + fuseProjectorSockAddr},
 			"FUSE projector",
-			logex.Prefix("manager(fuse)", logger),
-			logex.Prefix("fuse", logger),
+			slog.With("subsystem", "manager(fuse)"),
+			slog.With("subsystem", "fuse"),
 			func(task func(context.Context) error) { tasks.Start("manager(fuse)", task) }),
 		sockPath: fuseProjectorSockAddr,
 	}
@@ -160,7 +150,7 @@ func runServer(
 		stodb.IntegrityVerificationJobRepository,
 		stodb.BlobRepository,
 		serverConfig.DiskAccess,
-		logex.Prefix("integrityctrl", logger),
+		logger.With("subsystem", "integrityctrl"),
 		func(run func(context.Context) error) { tasks.Start("integrityctrl", run) })
 
 	defineRestAPI(
@@ -169,8 +159,7 @@ func runServer(
 		db,
 		ivController,
 		mwares,
-		logex.Prefix("restapi", logger),
-	)
+		slog.Default())
 
 	mountSubsystem := func(subsys *subsystem) {
 		router.Handle(subsys.httpMount+"/", &httputil.ReverseProxy{
@@ -229,7 +218,7 @@ func runServer(
 	srv := &http.Server{
 		Addr:              "0.0.0.0:443", // 0.0.0.0 = listen on all interfaces
 		Handler:           serverConfig.Metrics.WrapHTTPServer(router),
-		ReadHeaderTimeout: gokitbp.DefaultReadHeaderTimeout,
+		ReadHeaderTimeout: httputils.DefaultReadHeaderTimeout,
 		TLSConfig: &tls.Config{
 			MinVersion:   tls.VersionTLS12, // require TLS 1.2 minimum
 			Certificates: []tls.Certificate{serverConfig.TLSCertificate.keypair},
@@ -240,14 +229,14 @@ func runServer(
 		// one might disable this during times of massive data ingestion to lessen the read
 		// pressure from the initial disk the blobs land on
 		if serverConfigFile.DisableReplicationController {
-			logl.Info.Printf("skipping replication for mount %d (replication explicitly disabled)", mount.Volume)
+			logger.Info("skipping replication for mount (replication explicitly disabled)", "volume", mount.Volume)
 			continue
 		}
 
 		// do not start replication controllers for volumes whose mounts are not online
 		// (the mounts from DB express desired state while disk access controller expresses actual state)
 		if !serverConfig.DiskAccess.IsMounted(mount.Volume) {
-			logl.Info.Printf("skipping replication for non-online mount %d", mount.Volume)
+			logger.Info("skipping replication for non-online mount", "volume", mount.Volume)
 			continue
 		}
 
@@ -257,22 +246,17 @@ func runServer(
 			mount.Volume,
 			db,
 			serverConfig.DiskAccess,
-			logex.Prefix(logPrefix, logger),
+			logger.With("subsystem", logPrefix),
 			func(fn func(context.Context) error) { tasks.Start(logPrefix, fn) })
 	}
 
-	tasks.Start("listener "+srv.Addr, func(_ context.Context) error {
-		return httputils.RemoveGracefulServerClosedError(srv.ListenAndServeTLS("", ""))
+	tasks.Start("listener "+srv.Addr, func(ctx context.Context) error {
+		return httputils.CancelableServer(ctx, srv, func() error { return srv.ListenAndServeTLS("", "") })
 	})
-
-	tasks.Start("listenershutdowner", httputils.ServerShutdownTask(srv))
 
 	tasks.Start("metricscollector", serverConfig.Metrics.Task(serverConfig, db))
 
-	logl.Info.Printf(
-		"node %s (ver. %s) started",
-		serverConfig.SelfNodeID,
-		dynversion.Version)
+	logger.Info("started", "node", serverConfig.SelfNodeID, "version", dynversion.Version)
 
 	// got cleanly until here. any of the tasks can error however, and that error
 	// will be returned here. on graceful shutdown this'll return nil
@@ -297,7 +281,7 @@ func defineUI(router *http.ServeMux) {
 
 type discardEventLog struct{}
 
-func (d *discardEventLog) Append(_ []ehevent.Event) error {
+func (d *discardEventLog) Append(_ []eventlog.Event) error {
 	return nil // ok nom nom
 }
 
@@ -337,10 +321,10 @@ func readConfigFromDatabase(
 	ctx context.Context,
 	db *bbolt.DB,
 	scf *ServerConfigFile,
-	logger *log.Logger,
+	logger *slog.Logger,
 	logTail *logtee.StringTail,
 ) (*ServerConfig, error) {
-	if err := validateSchemaVersionAndMigrateIfNeeded(db, logger); err != nil {
+	if err := validateSchemaVersionAndMigrateIfNeeded(db, logger.With("subsystem", "schemamigration")); err != nil {
 		return nil, err
 	}
 
@@ -417,7 +401,7 @@ func readConfigFromDatabase(
 		// 2) we are accessing the right files. if on Windows we're using external USB disks, their drive letters
 		// could get mixed up and we could mount the wrong volume and that would not be great.
 		if err := dam.Mount(ctx, volume.ID, volume.UUID, driver, isCloudVolume); err != nil {
-			logex.Levels(logger).Error.Printf("volume %s mount: %v", volume.UUID, err)
+			logger.Error("volume mounting errored", "volume", volume.UUID, "err", err)
 
 			failedMountNames = append(failedMountNames, volume.Label)
 		}
@@ -449,25 +433,14 @@ func readConfigFromDatabase(
 	}, nil
 }
 
-func getDriver(
-	volume stotypes.Volume,
-	mount stotypes.VolumeMount,
-	logger *log.Logger,
-) (blobstore.Driver, error) {
+func getDriver(volume stotypes.Volume, mount stotypes.VolumeMount, logger *slog.Logger) (blobstore.Driver, error) {
 	switch stoservertypes.VolumeDriverKindExhaustive42cc85(mount.Driver) {
 	case stoservertypes.VolumeDriverKindLocalFs:
-		return localfsblobstore.New(
-			volume.UUID,
-			mount.DriverOpts,
-			logex.Prefix("blobdriver/localfs", logger)), nil
+		return localfsblobstore.New(volume.UUID, mount.DriverOpts, logger.With("subsystem", "blobdriver/localfs")), nil
 	case stoservertypes.VolumeDriverKindAwsS3:
-		return s3blobstore.New(
-			mount.DriverOpts,
-			logex.Prefix("blobdriver/s3", logger))
+		return s3blobstore.New(mount.DriverOpts, logger.With("subsystem", "blobdriver/s3"))
 	case stoservertypes.VolumeDriverKindGoogledrive:
-		return googledriveblobstore.New(
-			mount.DriverOpts,
-			logex.Prefix("blobdriver/googledrive", logger))
+		return googledriveblobstore.New(mount.DriverOpts, logger.With("subsystem", "blobdriver/googledrive"))
 	default:
 		return nil, fmt.Errorf("unsupported volume driver: %s", mount.Driver)
 	}
@@ -475,7 +448,7 @@ func getDriver(
 
 func readServerConfigFile() (*ServerConfigFile, error) {
 	scf := &ServerConfigFile{}
-	if err := jsonfile.Read("config.json", &scf, true); err != nil {
+	if err := jsonfile.ReadDisallowUnknownFields("config.json", &scf); err != nil {
 		if os.IsNotExist(err) {
 			return nil, errors.New("'config.json' not found; did you read installation instructions:\n  https://function61.com/varasto/docs/install/")
 		} else { // some other error

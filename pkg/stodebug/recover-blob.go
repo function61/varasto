@@ -12,8 +12,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/function61/gokit/atomicfilewrite"
-	"github.com/function61/gokit/osutil"
+	"github.com/function61/gokit/os/osutil"
 	"github.com/spf13/cobra"
 )
 
@@ -122,7 +121,7 @@ func recoverBlobWithProgress(path string, expectedCrc32 uint32, recoveredFilenam
 
 	select {
 	case recovered := <-found:
-		return atomicfilewrite.Write(recoveredFilename, func(w io.Writer) error {
+		return osutil.WriteFileAtomic(recoveredFilename, func(w io.Writer) error {
 			_, err := io.Copy(w, bytes.NewReader(recovered))
 			return err
 		})

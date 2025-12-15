@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/function61/gokit/httpauth"
-	"github.com/function61/varasto/pkg/gokitbp"
+	. "github.com/function61/gokit/builtin"
+	"github.com/function61/gokit/net/http/httpauth"
 	"github.com/function61/varasto/pkg/seasonepisodedetector"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
@@ -185,7 +185,7 @@ func (h *handlers) TmdbCredits(rctx *httpauth.RequestContext, w http.ResponseWri
 	}
 
 	// transform to our own data structure (to insulate us from remote datatype changes)
-	return gokitbp.Pointer(lo.Map(credits.Cast, func(cast themoviedbapi.CreditsCastItem, _ int) stoservertypes.TmdbCredit {
+	return Pointer(lo.Map(credits.Cast, func(cast themoviedbapi.CreditsCastItem, _ int) stoservertypes.TmdbCredit {
 		if cast.ID == 0 { // verify assumption
 			panic("no cast ID")
 		}
@@ -198,7 +198,7 @@ func (h *handlers) TmdbCredits(rctx *httpauth.RequestContext, w http.ResponseWri
 				if cast.ProfilePath == nil {
 					return nil
 				} else {
-					return gokitbp.Pointer(cast.ProfilePath.URL(themoviedbapi.ImageSizeW138AndH175Face))
+					return Pointer(cast.ProfilePath.URL(themoviedbapi.ImageSizeW138AndH175Face))
 				}
 			}(),
 		}
@@ -239,7 +239,7 @@ func tmdbMovieOrTVEpisodePrimaryKeyForCollection(collectionID string, db *bbolt.
 			return withErr(fmt.Errorf("not able to detect season/episode from: %s", coll.Name))
 		}
 
-		return &tmdbPrimaryKey{tvID: id, season: gokitbp.Must(strconv.Atoi(seasonEpisode.Season)), episode: gokitbp.Must(strconv.Atoi(seasonEpisode.Episode))}, nil
+		return &tmdbPrimaryKey{tvID: id, season: Must(strconv.Atoi(seasonEpisode.Season)), episode: Must(strconv.Atoi(seasonEpisode.Episode))}, nil
 	}
 
 	return withErr(fmt.Errorf("coll not a movie and not a serie: %s", collectionID))

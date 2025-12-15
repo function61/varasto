@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 )
 
@@ -13,7 +13,7 @@ func TestBasic(t *testing.T) {
 
 	jsonBytes, _ := json.MarshalIndent(g, "", "  ")
 
-	assert.EqualString(t, string(jsonBytes), `{
+	assert.Equal(t, string(jsonBytes), `{
   "Children": [
     {
       "Children": [

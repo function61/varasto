@@ -3,11 +3,11 @@ package stomediascanner
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"sync"
 	"time"
 
-	"github.com/function61/gokit/logex"
 	"github.com/function61/varasto/pkg/igdbapi"
 	"github.com/function61/varasto/pkg/seasonepisodedetector"
 	"github.com/function61/varasto/pkg/stoclient"
@@ -18,13 +18,8 @@ import (
 
 // uses various metadata databases to try to discover banner for the collection.
 // NOTE: nil error doesn't guarantee that banner URL will be returned
-func discoverBannerURL(
-	ctx context.Context,
-	coll *stotypes.Collection,
-	conf *stoclient.ClientConfig,
-	logl *logex.Leveled,
-) (string, error) {
-	tmdb, igdb, err := getCachedClients(ctx, conf, logl)
+func discoverBannerURL(ctx context.Context, coll *stotypes.Collection, conf *stoclient.ClientConfig) (string, error) {
+	tmdb, igdb, err := getCachedClients(ctx, conf)
 	if err != nil {
 		return "", err
 	}
@@ -117,16 +112,12 @@ var (
 )
 
 // caches returned clients for 15 seconds (along with their fetched API keys)
-func getCachedClients(
-	ctx context.Context,
-	conf *stoclient.ClientConfig,
-	logl *logex.Leveled,
-) (*themoviedbapi.Client, *igdbapi.Client, error) {
+func getCachedClients(ctx context.Context, conf *stoclient.ClientConfig) (*themoviedbapi.Client, *igdbapi.Client, error) {
 	clientCacheMu.Lock()
 	defer clientCacheMu.Unlock()
 
 	if clientCache.ttl.Before(time.Now()) {
-		logl.Debug.Println("refreshing API client cache")
+		slog.Debug("refreshing API client cache")
 
 		theMovieDBApikey, err := fetchServerConfig(ctx, stoservertypes.CfgTheMovieDbApikey, conf)
 		if err != nil {

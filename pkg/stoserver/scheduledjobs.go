@@ -2,10 +2,9 @@ package stoserver
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"time"
 
-	"github.com/function61/eventhorizon/pkg/ehevent"
 	"github.com/function61/eventkit/command"
 	"github.com/function61/eventkit/eventlog"
 	"github.com/function61/eventkit/httpcommand"
@@ -15,9 +14,6 @@ import (
 	"github.com/function61/varasto/pkg/stotypes"
 	"go.etcd.io/bbolt"
 )
-
-// current middlewares has this empty too
-const FIXMEsystemUserID = ""
 
 type smartPollerScheduledJob struct {
 	commandPlumbing *scheduledJobCommandPlumbing
@@ -57,7 +53,7 @@ func setupScheduledJobs(
 	invoker command.Invoker,
 	eventLog eventlog.Log,
 	db *bbolt.DB,
-	logger *log.Logger,
+	logger *slog.Logger,
 	startScheduler func(fn func(context.Context) error),
 	startSnapshotter func(fn func(context.Context) error),
 ) (*scheduler.Controller, error) {
@@ -181,10 +177,10 @@ func commandInvokerJobFn(
 	cmd command.Command,
 	commandPlumbing *scheduledJobCommandPlumbing,
 ) scheduler.JobFn {
-	return func(ctx context.Context, logger *log.Logger) error {
+	return func(ctx context.Context, _ *slog.Logger) error {
 		cmdCtx := command.NewCtx(
 			ctx,
-			ehevent.Meta(time.Now(), FIXMEsystemUserID),
+			eventlog.Meta(time.Now(), ""),
 			"",
 			"")
 

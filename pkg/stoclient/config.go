@@ -1,6 +1,7 @@
 package stoclient
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -9,10 +10,9 @@ import (
 	"strings"
 
 	"github.com/function61/eventkit/httpcommandclient"
-	"github.com/function61/gokit/ezhttp"
-	"github.com/function61/gokit/fileexists"
-	"github.com/function61/gokit/jsonfile"
-	"github.com/function61/gokit/osutil"
+	"github.com/function61/gokit/encoding/jsonfile"
+	"github.com/function61/gokit/net/http/ezhttp"
+	"github.com/function61/gokit/os/osutil"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/spf13/cobra"
 )
@@ -81,9 +81,8 @@ func ReadConfig() (*ClientConfig, error) {
 	}
 
 	conf := &ClientConfig{}
-	if err := jsonfile.Read(confPath, conf, true); err != nil {
-		//nolint:staticcheck // capitalization in error message ok here
-		return nil, fmt.Errorf("Varasto client config: %v", err)
+	if err := jsonfile.ReadDisallowUnknownFields(confPath, conf); err != nil {
+		return nil, fmt.Errorf("Varasto client config: %w", err)
 	}
 
 	if strings.HasSuffix(conf.ServerAddr, "/") {
@@ -119,34 +118,34 @@ func configEntrypoint() *cobra.Command {
 	authToken looks like dTPM59uxWm_uloW4...
 	fuseMountPath looks like /mnt/varasto/stofuse OR leave it as empty ("")`,
 		Args: cobra.ExactArgs(3),
-		Run: func(cmd *cobra.Command, args []string) {
-			osutil.ExitIfError(func(serverAddr string, authToken string, fuseMountPath string) error {
-				confPath, err := ConfigFilePath()
-				if err != nil {
-					return err
-				}
+		RunE: func(_ *cobra.Command, args []string) error {
+			serverAddr := args[0]
+			authToken := args[1]
+			fuseMountPath := args[2]
 
-				if err := os.MkdirAll(filepath.Dir(confPath), 0700); err != nil {
-					return err
-				}
+			confPath, err := ConfigFilePath()
+			if err != nil {
+				return err
+			}
 
-				exists, err := fileexists.Exists(confPath)
-				if err != nil {
-					return err
-				}
+			if err := os.MkdirAll(filepath.Dir(confPath), 0700); err != nil {
+				return err
+			}
 
-				if exists {
-					return fmt.Errorf("config file '%s' already exists", confPath)
-				}
+			exists, err := osutil.Exists(confPath)
+			if err != nil {
+				return err
+			}
 
-				conf := &ClientConfig{
-					ServerAddr:    serverAddr,
-					AuthToken:     authToken,
-					FuseMountPath: fuseMountPath,
-				}
+			if exists {
+				return fmt.Errorf("config file '%s' already exists", confPath)
+			}
 
-				return WriteConfig(conf)
-			}(args[0], args[1], args[2]))
+			return WriteConfig(&ClientConfig{
+				ServerAddr:    serverAddr,
+				AuthToken:     authToken,
+				FuseMountPath: fuseMountPath,
+			})
 		},
 	})
 
@@ -154,26 +153,27 @@ func configEntrypoint() *cobra.Command {
 		Use:   "print",
 		Short: "Prints path to config file & its contents",
 		Args:  cobra.NoArgs,
-		Run: func(cmd *cobra.Command, args []string) {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			confPath, err := ConfigFilePath()
-			osutil.ExitIfError(err)
+			if err != nil {
+				return err
+			}
 
 			fmt.Printf("file: %s\n", confPath)
 
-			exists, err := fileexists.Exists(confPath)
-			osutil.ExitIfError(err)
-
-			if !exists {
-				fmt.Printf(".. does not exist. To configure, run:\n    $ %s config init\n", os.Args[0])
-				return
-			}
-
 			file, err := os.Open(confPath)
-			osutil.ExitIfError(err)
+			if err != nil {
+				if errors.Is(err, os.ErrNotExist) {
+					fmt.Printf(".. does not exist. To configure, run:\n    $ %s config init\n", os.Args[0])
+					return nil
+				} else {
+					return err
+				}
+			}
 			defer file.Close()
 
 			_, err = io.Copy(os.Stdout, file)
-			osutil.ExitIfError(err)
+			return err
 		},
 	})
 

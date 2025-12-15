@@ -11,7 +11,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,17 +19,16 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/function61/gokit/logex"
 	"github.com/prometheus/procfs"
 )
 
-func LvmSnapshotter(snapshotSize string, logger *log.Logger) Snapshotter {
-	return &lvmSnapshotter{snapshotSize, logex.Levels(logex.NonNil(logger))}
+func LvmSnapshotter(snapshotSize string, logger *slog.Logger) Snapshotter {
+	return &lvmSnapshotter{snapshotSize, logger}
 }
 
 type lvmSnapshotter struct {
 	snapshotSize string
-	log          *logex.Leveled
+	log          *slog.Logger
 }
 
 func (l *lvmSnapshotter) Snapshot(path string) (*Snapshot, error) {
@@ -88,10 +87,10 @@ func (l *lvmSnapshotter) Snapshot(path string) (*Snapshot, error) {
 			return
 		}
 
-		l.log.Info.Printf("cleaning up snapshot %s", snapshotID)
+		l.log.Info("cleaning up snapshot", "snapshotID", snapshotID)
 
 		if err := deleteLvmSnapshot(snapshotDevicePath); err != nil {
-			l.log.Error.Printf("deleteLvmSnapshot: %v", err)
+			l.log.Error("deleteLvmSnapshot", "err", err)
 		}
 	}()
 
@@ -109,10 +108,10 @@ func (l *lvmSnapshotter) Snapshot(path string) (*Snapshot, error) {
 			return
 		}
 
-		l.log.Info.Printf("cleanup: deleting mount path")
+		l.log.Info("cleanup: deleting mount path")
 
 		if err := deleteLvmSnapshotMountPath(snapshotMountPath); err != nil {
-			l.log.Error.Printf("deleteLvmSnapshotMountPath: %v", err)
+			l.log.Error("deleteLvmSnapshotMountPath", "err", err)
 		}
 	}()
 
@@ -153,11 +152,7 @@ func deleteLvmSnapshotMountPath(path string) error {
 func deleteLvmSnapshot(snapshotPath string) error {
 	removeOutput, err := exec.Command("lvremove", "--force", snapshotPath).CombinedOutput()
 	if err != nil {
-		return fmt.Errorf(
-			"lvremove for %s failed: %s, output: %s",
-			snapshotPath,
-			err.Error(),
-			removeOutput)
+		return fmt.Errorf("lvremove for %s failed: %s, output: %s", snapshotPath, err.Error(), removeOutput)
 	}
 
 	return nil

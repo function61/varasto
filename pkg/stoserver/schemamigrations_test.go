@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stotypes"
 	"go.etcd.io/bbolt"
@@ -47,13 +47,13 @@ func TestFrom6To7IntegrityVerificationIssues(t *testing.T) {
 		}
 
 		assert.Assert(t, len(job.Issues) == 3)
-		assert.EqualString(t, job.Issues[0].Blob.AsHex(), blobRef)
-		assert.EqualString(t, job.Issues[0].Problem, "read failed")
-		assert.EqualString(t, job.Issues[1].Blob.AsHex(), blobRef)
-		assert.EqualString(t, job.Issues[1].Problem, "size mismatch; expected=10 got=9")
+		assert.Equal(t, job.Issues[0].Blob.AsHex(), blobRef)
+		assert.Equal(t, job.Issues[0].Problem, "read failed")
+		assert.Equal(t, job.Issues[1].Blob.AsHex(), blobRef)
+		assert.Equal(t, job.Issues[1].Problem, "size mismatch; expected=10 got=9")
 		assert.Assert(t, job.Issues[2].Blob == nil)
-		assert.EqualString(t, job.Issues[2].Problem, "maximum errors detected; aborting job")
-		assert.EqualString(t, job.Deprecated1, "")
+		assert.Equal(t, job.Issues[2].Problem, "maximum errors detected; aborting job")
+		assert.Equal(t, job.Deprecated1, "")
 
 		return nil
 	}); err != nil {

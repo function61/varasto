@@ -2,13 +2,12 @@ package stodb
 
 import (
 	"fmt"
-	"log"
+	"log/slog"
 	"os"
 	"strings"
 	"time"
 
-	"github.com/function61/gokit/fileexists"
-	"github.com/function61/gokit/logex"
+	"github.com/function61/gokit/os/osutil"
 	"github.com/function61/varasto/pkg/sslca"
 	"github.com/function61/varasto/pkg/stoclient"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
@@ -22,9 +21,7 @@ func Open(dbLocation string) (*bbolt.DB, error) {
 	return bbolt.Open(dbLocation, 0700, nil)
 }
 
-func Bootstrap(db *bbolt.DB, logger *log.Logger) error {
-	logl := logex.Levels(logger)
-
+func Bootstrap(db *bbolt.DB, logger *slog.Logger) error {
 	bootstrapTimestamp := time.Now()
 
 	tx, err := db.Begin(true)
@@ -75,7 +72,7 @@ func Bootstrap(db *bbolt.DB, logger *log.Logger) error {
 		SmartBackend: smartBackend,
 	}
 
-	logl.Info.Printf("generated nodeId: %s", newNode.ID)
+	logger.Info("generated nodeId", "id", newNode.ID)
 
 	systemAuthToken := stoutils.NewAPIKeySecret()
 
@@ -154,7 +151,7 @@ func configureClientConfig(authToken string) error {
 		return err
 	}
 
-	exists, err := fileexists.ExistsNoLinkFollow(confPath)
+	exists, err := osutil.ExistsNoLinkFollow(confPath)
 	if err != nil {
 		return err
 	}
@@ -175,7 +172,7 @@ func writeConfigToDestinationIfSymlink(conf *stoclient.ClientConfig, confPath st
 		return nil // maybe it wasn't a link (or some other error.. TODO: currently ignored)
 	}
 
-	linkDestExists, err := fileexists.Exists(linkDest)
+	linkDestExists, err := osutil.Exists(linkDest)
 	if err != nil {
 		return err
 	}

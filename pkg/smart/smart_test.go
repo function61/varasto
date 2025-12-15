@@ -3,23 +3,23 @@ package smart
 import (
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 )
 
 func TestParse(t *testing.T) {
 	rep, err := parseSmartCtlJSONReport([]byte(exampleOutput))
-	assert.Assert(t, err == nil)
+	assert.Ok(t, err)
 
-	assert.Assert(t, rep.AtaSmartAttributes.Table[0].Name == "Raw_Read_Error_Rate")
-	assert.Assert(t, rep.Temperature.Current == 36)
-	assert.Assert(t, rep.SmartStatus.Passed)
-	assert.Assert(t, rep.PowerCycleCount == 19)
-	assert.Assert(t, rep.PowerOnTime.Hours == 1456)
+	assert.Equal(t, rep.AtaSmartAttributes.Table[0].Name, "Raw_Read_Error_Rate")
+	assert.Equal(t, rep.Temperature.Current, 36)
+	assert.Equal(t, rep.SmartStatus.Passed, true)
+	assert.Equal(t, rep.PowerCycleCount, 19)
+	assert.Equal(t, rep.PowerOnTime.Hours, 1456)
 
-	assert.Assert(t, rep.FindSmartAttributeByName("notfound") == nil)
+	assert.Equal(t, rep.FindSmartAttributeByName("notfound"), nil)
 
-	assert.Assert(t, rep.FindSmartAttributeByName("Raw_Read_Error_Rate").Raw.Value == 0)
-	assert.Assert(t, rep.FindSmartAttributeByName("FTL_Program_Page_Count").Raw.Value == 983715840)
+	assert.Equal(t, rep.FindSmartAttributeByName("Raw_Read_Error_Rate").Raw.Value, 0)
+	assert.Equal(t, rep.FindSmartAttributeByName("FTL_Program_Page_Count").Raw.Value, 983715840)
 }
 
 const exampleOutput = `{

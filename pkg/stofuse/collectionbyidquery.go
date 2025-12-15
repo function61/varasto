@@ -8,13 +8,13 @@ import (
 
 	"bazil.org/fuse"
 	"bazil.org/fuse/fs"
-	"github.com/function61/varasto/pkg/mutexmap"
+	"github.com/function61/gokit/sync/syncutil"
 )
 
 type byIDDir struct {
 	srv             *FsServer
 	inode           uint64
-	fetchByCollID   *mutexmap.M
+	fetchByCollID   *syncutil.MutexMap
 	cache           map[string]fs.Node
 	cacheDents      []fuse.Dirent
 	cacheDentInodes []uint64
@@ -33,7 +33,7 @@ func NewByIDDir(srv *FsServer) *byIDDir {
 	inst := &byIDDir{
 		srv:             srv,
 		inode:           nextInode(),
-		fetchByCollID:   mutexmap.New(),
+		fetchByCollID:   syncutil.NewMutexMap(),
 		cache:           map[string]fs.Node{},
 		cacheDents:      []fuse.Dirent{},
 		cacheDentInodes: []uint64{},

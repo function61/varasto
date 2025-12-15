@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/felixge/httpsnoop"
-	"github.com/function61/gokit/promconstmetrics"
+	"github.com/function61/gokit/app/promconstmetrics"
 	"github.com/function61/varasto/pkg/blobstore"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"

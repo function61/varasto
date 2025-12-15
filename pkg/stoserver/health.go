@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/function61/varasto/pkg/duration"
+	"github.com/function61/gokit/time/timeutil"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stohealth"
 	"github.com/function61/varasto/pkg/stoserver/storeplication"
@@ -39,9 +39,8 @@ func healthForScheduledJobs(tx *bbolt.Tx) stohealth.HealthChecker {
 			return jobHealth.Fail("Last run failed - see scheduler for details")
 		}
 
-		return jobHealth.Pass(fmt.Sprintf(
-			"OK %s ago",
-			duration.Humanize(now.Sub(job.LastRun.Started))))
+		return jobHealth.Pass(fmt.Sprintf("OK %s ago",
+			timeutil.HumanizeDuration(now.Sub(job.LastRun.Started))))
 	}
 
 	for _, job := range jobs {
@@ -102,10 +101,9 @@ func serverCertHealth(
 		}
 	}()
 
-	return stohealth.NewStaticHealthNode(
-		"TLS certificate",
+	return stohealth.NewStaticHealthNode("TLS certificate",
 		status,
-		fmt.Sprintf("Valid for %s", duration.Humanize(timeLeft)),
+		fmt.Sprintf("Valid for %s", timeutil.HumanizeDuration(timeLeft)),
 		stoservertypes.HealthKindTlsCertificate.Ptr())
 }
 
@@ -140,14 +138,13 @@ func healthNoReconciliationConflicts() stohealth.HealthChecker {
 	}
 
 	since := time.Since(latestReconciliationReport.Timestamp)
-	sinceHumanized := duration.Humanize(since)
+	sinceHumanized := timeutil.HumanizeDuration(since)
 	scanTooOldThreshold := 48 * time.Hour
 
 	if since > scanTooOldThreshold {
-		return policyHealth.Warn(fmt.Sprintf(
-			"Last checked %s ago (scan older than %s)",
+		return policyHealth.Warn(fmt.Sprintf("Last checked %s ago (scan older than %s)",
 			sinceHumanized,
-			duration.Humanize(scanTooOldThreshold)))
+			timeutil.HumanizeDuration(scanTooOldThreshold)))
 	}
 
 	// warn about empty collections and directories (in case it's an accident and user

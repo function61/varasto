@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/function61/eventkit/command"
-	"github.com/function61/gokit/ezhttp"
+	"github.com/function61/gokit/net/http/ezhttp"
 	"github.com/function61/varasto/pkg/igdbapi"
 	"github.com/function61/varasto/pkg/seasonepisodedetector"
 	"github.com/function61/varasto/pkg/stomediascanner/stomediascantypes"

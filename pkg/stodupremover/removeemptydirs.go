@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/function61/gokit/osutil"
 	"github.com/spf13/cobra"
 )
 
@@ -47,8 +46,8 @@ func removeEmptyDirsEntrypoint() *cobra.Command {
 		Use:   "removeemptydirs [path]",
 		Short: "Remove empty leaf directories (run this multiple times to remove one level at a time)",
 		Args:  cobra.ExactArgs(1),
-		Run: func(cmd *cobra.Command, args []string) {
-			osutil.ExitIfError(removeEmptyDirs(args[0], !really))
+		RunE: func(_ *cobra.Command, args []string) error {
+			return removeEmptyDirs(args[0], !really)
 		},
 	}
 

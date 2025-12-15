@@ -13,7 +13,7 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/function61/gokit/cryptoutil"
+	"github.com/function61/gokit/crypto/cryptoutil"
 )
 
 func SelfSignedServerCert(hostname string, organisationName string, privateKeyPem []byte) ([]byte, error) {

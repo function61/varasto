@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 )
 
 func TestResizedDimensions300x533(t *testing.T) {
@@ -45,7 +45,7 @@ func TestResizedDimensions300x533(t *testing.T) {
 			w, h := resizedDimensions(tc.width, tc.height, 300, 533)
 			result := fmt.Sprintf("%dx%d", w, h)
 
-			assert.EqualString(t, result, tc.expected)
+			assert.Equal(t, result, tc.expected)
 		})
 	}
 }

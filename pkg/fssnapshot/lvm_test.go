@@ -7,17 +7,17 @@ package fssnapshot
 import (
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 	"github.com/prometheus/procfs"
 )
 
 func TestOriginPathInSnapshot(t *testing.T) {
 	sp := "/mnt/snap1"
 
-	assert.EqualString(t, originPathInSnapshot("/home/vagrant/snaptest", "/", sp), "/mnt/snap1/home/vagrant/snaptest")
-	assert.EqualString(t, originPathInSnapshot("/home/vagrant/snaptest", "/home", sp), "/mnt/snap1/vagrant/snaptest")
-	assert.EqualString(t, originPathInSnapshot("/home/vagrant/snaptest", "/home/vagrant", sp), "/mnt/snap1/snaptest")
-	assert.EqualString(t, originPathInSnapshot("/home/vagrant/snaptest", "/home/vagrant/snaptest", sp), "/mnt/snap1")
+	assert.Equal(t, originPathInSnapshot("/home/vagrant/snaptest", "/", sp), "/mnt/snap1/home/vagrant/snaptest")
+	assert.Equal(t, originPathInSnapshot("/home/vagrant/snaptest", "/home", sp), "/mnt/snap1/vagrant/snaptest")
+	assert.Equal(t, originPathInSnapshot("/home/vagrant/snaptest", "/home/vagrant", sp), "/mnt/snap1/snaptest")
+	assert.Equal(t, originPathInSnapshot("/home/vagrant/snaptest", "/home/vagrant/snaptest", sp), "/mnt/snap1")
 }
 
 func TestMountForPath(t *testing.T) {
@@ -27,11 +27,11 @@ func TestMountForPath(t *testing.T) {
 		{Mount: "/var/logs"},
 	}
 
-	assert.EqualString(t, mountForPath("/home/vagrant", mounts).Mount, "/home")
-	assert.EqualString(t, mountForPath("/home", mounts).Mount, "/home")
-	assert.EqualString(t, mountForPath("/root/.ssh/authorized_keys", mounts).Mount, "/")
-	assert.EqualString(t, mountForPath("/var/logs/httpd/access.log", mounts).Mount, "/var/logs")
-	assert.Assert(t, mountForPath("x", mounts) == nil)
+	assert.Equal(t, mountForPath("/home/vagrant", mounts).Mount, "/home")
+	assert.Equal(t, mountForPath("/home", mounts).Mount, "/home")
+	assert.Equal(t, mountForPath("/root/.ssh/authorized_keys", mounts).Mount, "/")
+	assert.Equal(t, mountForPath("/var/logs/httpd/access.log", mounts).Mount, "/var/logs")
+	assert.Equal(t, mountForPath("x", mounts) == nil, true)
 }
 
 func TestDevicePathFromLvsOutput(t *testing.T) {
@@ -40,8 +40,8 @@ func TestDevicePathFromLvsOutput(t *testing.T) {
   swap_1 /dev/vagrant-vg/swap_1
 `)
 
-	assert.EqualString(t, devicePathFromLvsOutput("root", output), "/dev/vagrant-vg/root")
-	assert.EqualString(t, devicePathFromLvsOutput("snap1", output), "/dev/vagrant-vg/snap1")
-	assert.EqualString(t, devicePathFromLvsOutput("swap_1", output), "/dev/vagrant-vg/swap_1")
-	assert.EqualString(t, devicePathFromLvsOutput("notfound", output), "")
+	assert.Equal(t, devicePathFromLvsOutput("root", output), "/dev/vagrant-vg/root")
+	assert.Equal(t, devicePathFromLvsOutput("snap1", output), "/dev/vagrant-vg/snap1")
+	assert.Equal(t, devicePathFromLvsOutput("swap_1", output), "/dev/vagrant-vg/swap_1")
+	assert.Equal(t, devicePathFromLvsOutput("notfound", output), "")
 }

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/function61/gokit/cryptoutil"
+	"github.com/function61/gokit/crypto/cryptoutil"
 	"github.com/function61/varasto/pkg/stotypes"
 	"github.com/golang/groupcache/lru"
 	"github.com/minio/sha256-simd"

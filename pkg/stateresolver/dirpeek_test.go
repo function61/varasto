@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 	"github.com/function61/varasto/pkg/stotypes"
 )
 
@@ -27,9 +27,9 @@ func TestDirPeek(t *testing.T) {
 	oneCase := func(path string, fileCount int, subDirs string, parentDirs string) {
 		peekResult := DirPeek(dirStructure, path)
 
-		assert.Assert(t, len(peekResult.Files) == fileCount)
-		assert.EqualString(t, dumpStringSlice(peekResult.SubDirs), subDirs)
-		assert.EqualString(t, dumpStringSlice(peekResult.ParentDirs), parentDirs)
+		assert.Equal(t, len(peekResult.Files), fileCount)
+		assert.Equal(t, dumpStringSlice(peekResult.SubDirs), subDirs)
+		assert.Equal(t, dumpStringSlice(peekResult.ParentDirs), parentDirs)
 	}
 
 	oneCase(".", 2, "sub,not", "")
@@ -40,7 +40,7 @@ func TestDirPeek(t *testing.T) {
 }
 
 func TestParents(t *testing.T) {
-	assert.EqualString(
+	assert.Equal(
 		t,
 		strings.Join(parents("sub/subsub2/inception/going-deeper.mp4"), ","),
 		"sub/subsub2/inception,sub/subsub2,sub")
@@ -57,11 +57,11 @@ func TestDirsWithSamePrefix(t *testing.T) {
 		mkFile("subdir/foobar/bar2.txt"),
 	}
 
-	assert.EqualString(t, DirPeek(dirStructure, "foo").Files[0].Path, "foo/foo.txt")
-	assert.EqualString(t, DirPeek(dirStructure, "foobar").Files[0].Path, "foobar/bar.txt")
+	assert.Equal(t, DirPeek(dirStructure, "foo").Files[0].Path, "foo/foo.txt")
+	assert.Equal(t, DirPeek(dirStructure, "foobar").Files[0].Path, "foobar/bar.txt")
 
-	assert.EqualString(t, DirPeek(dirStructure, "subdir/foo").Files[0].Path, "subdir/foo/foo2.txt")
-	assert.EqualString(t, DirPeek(dirStructure, "subdir/foobar").Files[0].Path, "subdir/foobar/bar2.txt")
+	assert.Equal(t, DirPeek(dirStructure, "subdir/foo").Files[0].Path, "subdir/foo/foo2.txt")
+	assert.Equal(t, DirPeek(dirStructure, "subdir/foobar").Files[0].Path, "subdir/foobar/bar2.txt")
 }
 
 func mkFile(path string) stotypes.File {

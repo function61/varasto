@@ -3,7 +3,7 @@ package stokeystore
 import (
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 	"github.com/function61/varasto/pkg/stotypes"
 )
 
@@ -16,15 +16,15 @@ func TestEncryptAndDecryptKek(t *testing.T) {
 		"SHA256:NAgdE9bxrBpJu0S2ehoWW+IE/t+w0pIJ6HvRrgkwuOI", // pubKey1
 		"SHA256:LU4ylKik0FBhdx1CUYDJcBpwRGwm85cF+Xz/VesODkA", // pubKey2
 	})
-	assert.Assert(t, err == nil)
+	assert.Ok(t, err)
 
-	assert.EqualString(t, kenv.KeyID, "dummyKeyId")
-	assert.Assert(t, len(kenv.Slots) == 2)
-	assert.EqualString(t, kenv.Slots[0].KekFingerprint, "SHA256:NAgdE9bxrBpJu0S2ehoWW+IE/t+w0pIJ6HvRrgkwuOI")
-	assert.EqualString(t, kenv.Slots[1].KekFingerprint, "SHA256:LU4ylKik0FBhdx1CUYDJcBpwRGwm85cF+Xz/VesODkA")
+	assert.Equal(t, kenv.KeyID, "dummyKeyId")
+	assert.Equal(t, len(kenv.Slots), 2)
+	assert.Equal(t, kenv.Slots[0].KekFingerprint, "SHA256:NAgdE9bxrBpJu0S2ehoWW+IE/t+w0pIJ6HvRrgkwuOI")
+	assert.Equal(t, kenv.Slots[1].KekFingerprint, "SHA256:LU4ylKik0FBhdx1CUYDJcBpwRGwm85cF+Xz/VesODkA")
 
-	assert.Assert(t, len(kenv.Slots[0].KeyEncrypted) == 128)
-	assert.Assert(t, len(kenv.Slots[1].KeyEncrypted) == 128)
+	assert.Equal(t, len(kenv.Slots[0].KeyEncrypted), 128)
+	assert.Equal(t, len(kenv.Slots[1].KeyEncrypted), 128)
 
 	tryDecryption := func(store *Store) string {
 		decrypted, err := store.DecryptDEK(*kenv)
@@ -35,22 +35,22 @@ func TestEncryptAndDecryptKek(t *testing.T) {
 		}
 	}
 
-	assert.EqualString(t, tryDecryption(ks123), "my secret message")
-	assert.EqualString(t, tryDecryption(ks2), "my secret message")
-	assert.EqualString(t, tryDecryption(ks3), "don't have any private key to slots of DEK dummyKeyId")
+	assert.Equal(t, tryDecryption(ks123), "my secret message")
+	assert.Equal(t, tryDecryption(ks2), "my secret message")
+	assert.Equal(t, tryDecryption(ks3), "don't have any private key to slots of DEK dummyKeyId")
 
-	assert.Assert(t, stotypes.FindDekEnvelope("foo", []stotypes.KeyEnvelope{*kenv}) == nil)
-	assert.Assert(t, stotypes.FindDekEnvelope("dummyKeyId", []stotypes.KeyEnvelope{*kenv}) != nil)
+	assert.Equal(t, stotypes.FindDekEnvelope("foo", []stotypes.KeyEnvelope{*kenv}), nil)
+	assert.Equal(t, stotypes.FindDekEnvelope("dummyKeyId", []stotypes.KeyEnvelope{*kenv}) != nil, true)
 }
 
 func TestEncryptEmptyKeyIdOrNoPublicKeys(t *testing.T) {
 	ks := keyStoreWith(testPrivateKey1)
 
 	_, err := ks.EncryptDEK("", []byte("my secret message"), nil)
-	assert.EqualString(t, err.Error(), "empty dekID")
+	assert.Equal(t, err.Error(), "empty dekID")
 
 	_, err = ks.EncryptDEK("foo", []byte("my secret message"), []string{})
-	assert.EqualString(t, err.Error(), "no kekPubKeyFingerprints given")
+	assert.Equal(t, err.Error(), "no kekPubKeyFingerprints given")
 }
 
 func keyStoreWith(privateKeys ...string) *Store {

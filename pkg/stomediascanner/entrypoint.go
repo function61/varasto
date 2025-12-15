@@ -3,16 +3,14 @@ package stomediascanner
 import (
 	"context"
 	"io"
-	"log"
+	"log/slog"
+	"net"
 	"net/http"
 	"os"
 
-	"github.com/function61/gokit/httpauth"
-	"github.com/function61/gokit/httputils"
-	"github.com/function61/gokit/logex"
-	"github.com/function61/gokit/osutil"
-	"github.com/function61/gokit/taskrunner"
-	"github.com/function61/varasto/pkg/gokitbp"
+	"github.com/function61/gokit/net/http/httpauth"
+	"github.com/function61/gokit/net/http/httputils"
+	"github.com/function61/gokit/sync/taskrunner"
 	"github.com/function61/varasto/pkg/stoutils"
 	"github.com/spf13/cobra"
 )
@@ -21,32 +19,30 @@ const (
 	Verb = "mediascanner"
 )
 
-func logic(ctx context.Context, addr string, rootLogger *log.Logger) error {
+func logic(ctx context.Context, addr string, logger *slog.Logger) error {
 	router := http.NewServeMux()
-	logl := logex.Levels(rootLogger)
 
-	thumbController, err := NewController(router, createDummyMiddlewares(), rootLogger)
-	if err != nil {
-		return err
-	}
-
-	listener, err := stoutils.CreateTCPOrDomainSocketListener(addr, logl)
+	thumbController, err := NewController(router, createDummyMiddlewares(), logger)
 	if err != nil {
 		return err
 	}
 
 	srv := &http.Server{
 		Handler:           router,
-		ReadHeaderTimeout: gokitbp.DefaultReadHeaderTimeout,
+		ReadHeaderTimeout: httputils.DefaultReadHeaderTimeout,
 	}
 
-	tasks := taskrunner.New(ctx, rootLogger)
+	tasks := taskrunner.New(ctx, logger)
 
 	tasks.Start("task", thumbController.Task())
 
-	tasks.Start("listener "+listener.Addr().String(), func(ctx context.Context) error { return httputils.RemoveGracefulServerClosedError(srv.Serve(listener)) })
+	tasks.Start("listener "+addr, func(ctx context.Context) error {
+		return stoutils.ListenTCPOrUnixSocket(addr, func(listener net.Listener) error {
+			defer listener.Close()
 
-	tasks.Start("listenershutdowner", httputils.ServerShutdownTask(srv))
+			return httputils.CancelableServer(ctx, srv, func() error { return srv.Serve(listener) })
+		})
+	})
 
 	return tasks.Wait()
 }
@@ -58,21 +54,19 @@ func Entrypoint() *cobra.Command {
 		Use:   Verb,
 		Short: "Starts the media scanner server",
 		Args:  cobra.NoArgs,
-		Run: func(cmd *cobra.Command, args []string) {
-			rootLogger := logex.StandardLogger()
-
-			ctx, cancel := context.WithCancel(osutil.CancelOnInterruptOrTerminate(rootLogger))
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			ctx, cancel := context.WithCancel(cmd.Context())
 
 			go func() {
 				// wait for stdin EOF (or otherwise broken pipe)
 				_, _ = io.Copy(io.Discard, os.Stdin)
 
-				logex.Levels(rootLogger).Error.Println("parent process died (detected by closed stdin) - stopping")
+				slog.Warn("parent process died (detected by closed stdin) - stopping")
 
 				cancel()
 			}()
 
-			osutil.ExitIfError(logic(ctx, addr, rootLogger))
+			return logic(ctx, addr, slog.Default())
 		},
 	}
 

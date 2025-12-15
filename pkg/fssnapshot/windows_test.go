@@ -3,7 +3,7 @@ package fssnapshot
 import (
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 )
 
 func TestFindSnapshotDeviceFromDetailsOutput(t *testing.T) {
@@ -23,12 +23,12 @@ Contents of shadow copy set ID: {2caa3819-940a-42ef-a39f-f01f4c75260d}
 
 `
 
-	assert.EqualString(
+	assert.Equal(
 		t,
 		findSnapshotDeviceFromDetailsOutput(exampleOutput),
 		`\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy2`)
 
-	assert.EqualString(
+	assert.Equal(
 		t,
 		findSnapshotDeviceFromDetailsOutput("foo"),
 		"")
@@ -45,18 +45,18 @@ instance of __PARAMETERS
 };
 `
 
-	assert.EqualString(t,
+	assert.Equal(t,
 		findSnapshotIDFromCreateOutput(exampleOutput),
 		"{984628B9-4972-4AF3-8748-E9EC2C810DEC}")
 }
 
 func TestDriveLetterFromPath(t *testing.T) {
-	assert.EqualString(t, driveLetterFromPath("C:/windows"), "C")
-	assert.EqualString(t, driveLetterFromPath("D:/games"), "D")
+	assert.Equal(t, driveLetterFromPath("C:/windows"), "C")
+	assert.Equal(t, driveLetterFromPath("D:/games"), "D")
 }
 
 func TestOriginPathInSnapshotForWindows(t *testing.T) {
-	assert.EqualString(
+	assert.Equal(
 		t,
 		originPathInSnapshot("D:/data/my-cool-origin", "D:/", "D:/snapshots/mysnapshot"),
 		"D:/snapshots/mysnapshot/data/my-cool-origin")

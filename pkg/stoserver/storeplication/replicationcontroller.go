@@ -6,14 +6,13 @@ import (
 	"context"
 	"encoding/binary"
 	"fmt"
-	"log"
+	"log/slog"
 	"slices"
 	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
 
-	"github.com/function61/gokit/logex"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stodiskaccess"
 	"github.com/function61/varasto/pkg/stotypes"
@@ -33,7 +32,7 @@ type replicationStats struct {
 type Controller struct {
 	toVolumeID int
 	progress   *atomicInt32
-	logl       *logex.Leveled
+	logger     *slog.Logger
 	db         *bbolt.DB
 	diskAccess *stodiskaccess.Controller
 	stats      replicationStats
@@ -44,13 +43,13 @@ func New(
 	toVolumeID int,
 	db *bbolt.DB,
 	diskAccess *stodiskaccess.Controller,
-	logger *log.Logger,
+	logger *slog.Logger,
 	start func(fn func(context.Context) error),
 ) *Controller {
 	c := &Controller{
 		toVolumeID: toVolumeID,
 		progress:   newAtomicInt32(0),
-		logl:       logex.Levels(logger),
+		logger:     logger,
 		db:         db,
 		diskAccess: diskAccess,
 	}
@@ -98,7 +97,7 @@ func (c *Controller) run(ctx context.Context) error {
 
 			nextContinueToken, err := c.discoverAndRunReplicationJobs(ctx, continueToken)
 			if err != nil {
-				c.logl.Error.Printf("discoverAndRunReplicationJobs: %v", err)
+				c.logger.Error("discoverAndRunReplicationJobs", "err", err)
 				time.Sleep(3 * time.Second) // to not bombard with errors at full speed
 			}
 
@@ -129,7 +128,7 @@ func (c *Controller) discoverAndRunReplicationJobs(
 
 		for job := range jobQueue {
 			if err := c.replicateJob(job); err != nil {
-				c.logl.Error.Printf("replicating blob %s: %v", job.Ref.AsHex(), err)
+				c.logger.Error("replicating errored", "blob", job.Ref.AsHex(), "err", err)
 				c.stats.otherErrors++
 				time.Sleep(1 * time.Second) // to not bombard with errors at full speed
 			}
@@ -174,11 +173,7 @@ func (c *Controller) replicateJob(job *replicationJob) error {
 	// intentionally using background context as not to unnecessarily cancel write to a
 	// blobstore driver - one blob write is expected to take so little time we can wait the
 	// pending ones out).
-	return c.diskAccess.Replicate(
-		context.Background(),
-		job.FromVolumeID,
-		c.toVolumeID,
-		job.Ref)
+	return c.diskAccess.Replicate(context.Background(), job.FromVolumeID, c.toVolumeID, job.Ref)
 }
 
 func (c *Controller) discoverReplicationJobs(continueToken []byte) ([]*replicationJob, []byte, error) {
@@ -206,7 +201,7 @@ func (c *Controller) discoverReplicationJobs(continueToken []byte) ([]*replicati
 		if batchLimitHit || notAccessibleLimitHit {
 			nextContinueToken = id
 
-			c.logl.Info.Printf("batchLimitHit=%v (%d) notAccessibleLimitHit=%v (%d)", batchLimitHit, batchLimit, notAccessibleLimitHit, notAccessibleLimit)
+			c.logger.Info("operating at limit", "batchLimitHit", batchLimitHit, "batchLimit", batchLimit, "notAccessibleLimitHit", notAccessibleLimitHit, "notAccessibleLimit", notAccessibleLimit)
 			return stodb.StopIteration
 		}
 
@@ -218,10 +213,7 @@ func (c *Controller) discoverReplicationJobs(continueToken []byte) ([]*replicati
 		}
 
 		if !slices.Contains(blob.VolumesPendingReplication, c.toVolumeID) {
-			return fmt.Errorf(
-				"blob %s volume %d not pending replication (but found from index query)",
-				ref.AsHex(),
-				c.toVolumeID)
+			return fmt.Errorf("blob %s volume %d not pending replication (but found from index query)", ref.AsHex(), c.toVolumeID)
 		}
 
 		bestFromVolume, err := c.diskAccess.BestVolumeID(blob.Volumes)

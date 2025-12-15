@@ -1,15 +1,16 @@
 package stoserver
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"os"
 
 	"github.com/function61/eventkit/command"
-	"github.com/function61/gokit/logex"
+	"github.com/function61/gokit/log/logex"
 	"github.com/function61/ubackup/pkg/ubbackup"
 	"github.com/function61/ubackup/pkg/ubconfig"
 	"github.com/function61/ubackup/pkg/ubstorage"
@@ -49,7 +50,7 @@ func (c *cHandlers) DatabaseBackupConfigure(cmd *stoservertypes.DatabaseBackupCo
 
 	// validates bucket, region, access key {id,secret}
 	if cmd.ConnectivityCheck {
-		if _, err := listUbackupStoredBackups(conf.Storage, c.logger); err != nil {
+		if _, err := listUbackupStoredBackups(ctx.Ctx, conf.Storage, c.logger); err != nil {
 			return err
 		}
 	}
@@ -83,7 +84,8 @@ func (c *cHandlers) DatabaseBackup(cmd *stoservertypes.DatabaseBackup, ctx *comm
 		}),
 	})
 
-	return ubbackup.BackupAndStore(ctx.Ctx, backup, *conf, logex.Prefix("µbackup", c.logger))
+	// FIXME
+	return ubbackup.BackupAndStore(ctx.Ctx, backup, *conf, logex.Discard)
 }
 
 func ubConfigFromDB(db *bbolt.DB) (*ubconfig.Config, error) {
@@ -129,16 +131,14 @@ func parseSerializedUbConfig(serializedUbConfig []byte) (*ubconfig.Config, error
 	}, nil
 }
 
-func listUbackupStoredBackups(
-	storageConf ubconfig.StorageConfig,
-	logger *log.Logger,
-) ([]stoservertypes.UbackupStoredBackup, error) {
-	storage, err := ubstorage.StorageFromConfig(storageConf, logger)
+func listUbackupStoredBackups(ctx context.Context, storageConf ubconfig.StorageConfig, logger *slog.Logger) ([]stoservertypes.UbackupStoredBackup, error) {
+	// FIXME
+	storage, err := ubstorage.StorageFromConfig(storageConf, logex.Discard)
 	if err != nil {
 		return nil, err
 	}
 
-	backups, err := storage.List(varastoUbackupServiceID)
+	backups, err := storage.List(ctx, varastoUbackupServiceID)
 	if err != nil {
 		return nil, err
 	}
@@ -157,18 +157,14 @@ func listUbackupStoredBackups(
 	return ret, nil
 }
 
-func downloadBackup(
-	backupID string,
-	output io.Writer,
-	conf ubconfig.Config,
-	logger *log.Logger,
-) error {
-	storage, err := ubstorage.StorageFromConfig(conf.Storage, logger)
+func downloadBackup(ctx context.Context, backupID string, output io.Writer, conf ubconfig.Config, logger *slog.Logger) error {
+	// FIXME
+	storage, err := ubstorage.StorageFromConfig(conf.Storage, logex.Discard)
 	if err != nil {
 		return err
 	}
 
-	backupReader, err := storage.Get(backupID)
+	backupReader, err := storage.Get(ctx, backupID)
 	if err != nil {
 		return err
 	}

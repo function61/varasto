@@ -2,43 +2,29 @@ package stoutils
 
 import (
 	"net"
-	"os"
 	"strings"
 
-	"github.com/function61/gokit/fileexists"
-	"github.com/function61/gokit/logex"
+	"github.com/function61/gokit/net/netutil"
 )
 
-func CreateTCPOrDomainSocketListener(addr string, logl *logex.Leveled) (net.Listener, error) {
-	domainSocketPath := ParseDomainSocketPath(addr)
+func ListenTCPOrUnixSocket(addr string, with func(listener net.Listener) error) error {
+	domainSocketPath := parseDomainSocketPath(addr)
 
 	if domainSocketPath != "" {
-		return createDomainSocketListener(domainSocketPath, logl)
+		return netutil.ListenUnixAllowOwnerAndGroup(domainSocketPath, with)
 	} else {
-		return net.Listen("tcp", addr)
-	}
-}
-
-func createDomainSocketListener(domainSocketPath string, logl *logex.Leveled) (net.Listener, error) {
-	exists, err := fileexists.Exists(domainSocketPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if exists {
-		logl.Info.Println("removing previous socket")
-
-		if err := os.Remove(domainSocketPath); err != nil {
-			return nil, err
+		listener, err := net.Listen("tcp", addr)
+		if err != nil {
+			return err
 		}
-	}
 
-	return net.Listen("unix", domainSocketPath)
+		return with(listener)
+	}
 }
 
-func ParseDomainSocketPath(baseURL string) string {
-	if strings.HasPrefix(baseURL, "domainsocket://") {
-		return baseURL[len("domainsocket://"):]
+func parseDomainSocketPath(baseURL string) string {
+	if strings.HasPrefix(baseURL, "unix://") {
+		return baseURL[len("unix://"):]
 	} else {
 		return ""
 	}

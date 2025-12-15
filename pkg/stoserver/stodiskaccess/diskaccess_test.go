@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 	"github.com/function61/varasto/pkg/blobstore"
 	"github.com/function61/varasto/pkg/stotypes"
 	"github.com/minio/sha256-simd"
@@ -116,7 +116,7 @@ func TestWriteToUnknownVolume(t *testing.T) {
 
 	err := s.diskAccess.WriteBlob(context.Background(), 2, "dummyCollId", *ref, strings.NewReader("The quick brown fox jumps over the lazy dog"), true)
 
-	assert.EqualString(t, err.Error(), "volume 2 not found")
+	assert.Equal(t, err.Error(), "volume 2 not found")
 }
 
 func TestWriteDigestMismatch(t *testing.T) {
@@ -125,7 +125,7 @@ func TestWriteDigestMismatch(t *testing.T) {
 
 	err := s.diskAccess.WriteBlob(context.Background(), 1, "dummyCollId", *ref, strings.NewReader("xxx The quick brown fox jumps over the lazy dog"), true)
 
-	assert.EqualString(t, err.Error(), "hashVerifyReader: digest mismatch")
+	assert.Equal(t, err.Error(), "hashVerifyReader: digest mismatch")
 }
 
 func TestWriteAndRead(t *testing.T) {
@@ -141,8 +141,7 @@ func TestWriteAndRead(t *testing.T) {
 
 	_, err := test.diskAccess.Fetch(context.Background(), *ref, []stotypes.KeyEnvelope{}, 2)
 
-	assert.EqualString(
-		t,
+	assert.Equal(t,
 		err.Error(),
 		"volume 2 not found")
 
@@ -151,9 +150,9 @@ func TestWriteAndRead(t *testing.T) {
 	defer contentReader.Close()
 
 	content, err := io.ReadAll(contentReader)
-	assert.Assert(t, err == nil)
+	assert.Ok(t, err)
 
-	assert.EqualString(t, string(content), "The quick brown fox jumps over the lazy dog")
+	assert.Equal(t, string(content), "The quick brown fox jumps over the lazy dog")
 }
 
 func TestWriteSameFileWithTwoDifferentEncryptionKeys(t *testing.T) {
@@ -167,8 +166,8 @@ func TestWriteSameFileWithTwoDifferentEncryptionKeys(t *testing.T) {
 	assert.Assert(t, encryptedWithA.diskAccess.WriteBlob(context.Background(), 1, "dummyCollId", *ref, strings.NewReader(contentToStore), true) == nil)
 	assert.Assert(t, encryptedWithB.diskAccess.WriteBlob(context.Background(), 1, "dummyCollId", *ref, strings.NewReader(contentToStore), true) == nil)
 
-	assert.EqualString(t, md5Hex(encryptedWithA.blobStorage.files[sha256OfQuickBrownFox]), "9ed295ab8a5c1a4f8e759db4408dc767")
-	assert.EqualString(t, md5Hex(encryptedWithB.blobStorage.files[sha256OfQuickBrownFox]), "b004754ff58ef8dfcb541c97cbea54c8")
+	assert.Equal(t, md5Hex(encryptedWithA.blobStorage.files[sha256OfQuickBrownFox]), "9ed295ab8a5c1a4f8e759db4408dc767")
+	assert.Equal(t, md5Hex(encryptedWithB.blobStorage.files[sha256OfQuickBrownFox]), "b004754ff58ef8dfcb541c97cbea54c8")
 }
 
 func TestCannotWriteSameBlobTwice(t *testing.T) {
@@ -180,10 +179,10 @@ func TestCannotWriteSameBlobTwice(t *testing.T) {
 
 	assert.Assert(t, test.diskAccess.WriteBlob(context.Background(), 1, "dummyCollId", *ref, strings.NewReader(contentToStore), true) == nil)
 
-	assert.EqualString(t, md5Hex(test.blobStorage.files[sha256OfQuickBrownFox]), "9ed295ab8a5c1a4f8e759db4408dc767")
+	assert.Equal(t, md5Hex(test.blobStorage.files[sha256OfQuickBrownFox]), "9ed295ab8a5c1a4f8e759db4408dc767")
 
 	// cannot write same blob metadata twice
-	assert.EqualString(
+	assert.Equal(
 		t,
 		test.diskAccess.WriteBlob(context.Background(), 1, "dummyCollId", *ref, strings.NewReader(contentToStore), true).Error(),
 		"WriteBlob() already exists: d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592")
@@ -207,28 +206,28 @@ func testCompressionInternal(t *testing.T, maybeCompressible bool) {
 	assert.Assert(t, test.diskAccess.WriteBlob(context.Background(), 1, "dummyCollId", *ref, strings.NewReader(text), maybeCompressible) == nil)
 
 	meta, err := test.testDBAccess.QueryBlobMetadata(*ref, nil)
-	assert.Assert(t, err == nil)
+	assert.Ok(t, err)
 
 	// this does not compress well
-	assert.Assert(t, !meta.IsCompressed)
-	assert.Assert(t, meta.RealSize == 43)
-	assert.Assert(t, meta.SizeOnDisk == 43)
+	assert.Equal(t, meta.IsCompressed, false)
+	assert.Equal(t, meta.RealSize, 43)
+	assert.Equal(t, meta.SizeOnDisk, 43)
 
 	ref2, _ := stotypes.BlobRefFromHex(sha256Hex([]byte(text4x)))
 
 	assert.Assert(t, test.diskAccess.WriteBlob(context.Background(), 1, "dummyCollId", *ref2, strings.NewReader(text4x), maybeCompressible) == nil)
 
 	meta, err = test.testDBAccess.QueryBlobMetadata(*ref2, nil)
-	assert.Assert(t, err == nil)
+	assert.Ok(t, err)
 
 	if maybeCompressible {
-		assert.Assert(t, meta.IsCompressed)
-		assert.Assert(t, meta.RealSize == 4*43)
-		assert.Assert(t, meta.SizeOnDisk == 70)
+		assert.Equal(t, meta.IsCompressed, true)
+		assert.Equal(t, meta.RealSize, 4*43)
+		assert.Equal(t, meta.SizeOnDisk, 70)
 	} else {
-		assert.Assert(t, !meta.IsCompressed)
-		assert.Assert(t, meta.RealSize == 4*43)
-		assert.Assert(t, meta.SizeOnDisk == 4*43)
+		assert.Equal(t, !meta.IsCompressed, true)
+		assert.Equal(t, meta.RealSize, 4*43)
+		assert.Equal(t, meta.SizeOnDisk, 4*43)
 	}
 
 	reader, err := test.diskAccess.Fetch(context.Background(), *ref2, []stotypes.KeyEnvelope{}, 1)
@@ -237,9 +236,9 @@ func testCompressionInternal(t *testing.T, maybeCompressible bool) {
 
 	// test decompression
 	content, err := io.ReadAll(reader)
-	assert.Assert(t, err == nil)
+	assert.Ok(t, err)
 
-	assert.EqualString(t, string(content), text4x)
+	assert.Equal(t, string(content), text4x)
 }
 
 func TestRoutingCost(t *testing.T) {
@@ -259,11 +258,11 @@ func TestRoutingCost(t *testing.T) {
 		return best
 	}
 
-	assert.Assert(t, bestVolumeID([]int{1, 2, 3}) == 1)
-	assert.Assert(t, bestVolumeID([]int{1, 2}) == 1)
-	assert.Assert(t, bestVolumeID([]int{1, 3}) == 1)
-	assert.Assert(t, bestVolumeID([]int{2, 3}) == 3)
-	assert.Assert(t, bestVolumeID([]int{3, 1}) == 1)
+	assert.Equal(t, bestVolumeID([]int{1, 2, 3}), 1)
+	assert.Equal(t, bestVolumeID([]int{1, 2}), 1)
+	assert.Equal(t, bestVolumeID([]int{1, 3}), 1)
+	assert.Equal(t, bestVolumeID([]int{2, 3}), 3)
+	assert.Equal(t, bestVolumeID([]int{3, 1}), 1)
 }
 
 func TestReplication(t *testing.T) {
@@ -281,17 +280,17 @@ func TestReplication(t *testing.T) {
 
 	_, secondHasIt := secondBlobStore.files[sha256OfQuickBrownFox]
 
-	assert.Assert(t, !secondHasIt)
+	assert.Equal(t, secondHasIt, false)
 
 	assert.Assert(t, test.diskAccess.Replicate(context.Background(), 1, 2, *ref) == nil)
 
 	_, secondHasIt = secondBlobStore.files[sha256OfQuickBrownFox]
 
-	assert.Assert(t, secondHasIt)
+	assert.Equal(t, secondHasIt, true)
 
-	assert.Assert(
-		t,
-		bytes.Equal(firstStore.files[sha256OfQuickBrownFox], secondBlobStore.files[sha256OfQuickBrownFox]))
+	assert.Equal(t,
+		bytes.Equal(firstStore.files[sha256OfQuickBrownFox], secondBlobStore.files[sha256OfQuickBrownFox]),
+		true)
 }
 
 func TestTryReplicateRottenData(t *testing.T) {
@@ -309,12 +308,12 @@ func TestTryReplicateRottenData(t *testing.T) {
 
 	_, secondHasIt := secondBlobStore.files[sha256OfQuickBrownFox]
 
-	assert.Assert(t, !secondHasIt)
+	assert.Equal(t, secondHasIt, false)
 
 	// make bits rot
 	firstStore.files[sha256OfQuickBrownFox][3] = 0xff
 
-	assert.EqualString(
+	assert.Equal(
 		t,
 		test.diskAccess.Replicate(context.Background(), 1, 2, *ref).Error(),
 		"hashVerifyReader: digest mismatch")
@@ -334,7 +333,7 @@ func TestScrubbing(t *testing.T) {
 	test.blobStorage.files[sha256OfQuickBrownFox][10] = 0xFF
 
 	_, err = test.diskAccess.Scrub(context.Background(), *ref, 1)
-	assert.EqualString(t, err.Error(), "hashVerifyReader: digest mismatch")
+	assert.Equal(t, err.Error(), "hashVerifyReader: digest mismatch")
 }
 
 func TestScrubbingRetriesCloudRawFetchFailure(t *testing.T) {
@@ -381,21 +380,20 @@ func TestTryMountIncorrectVolume(t *testing.T) {
 	secondBlobStore := createVolume("6P5rgMCeGsA", 10)
 
 	// volume is not yet initialized
-	assert.EqualString(
+	assert.Equal(
 		t,
 		test.diskAccess.Mount(ctx, 2, secondBlobStore.uuid, secondBlobStore, false).Error(),
 		"volume descriptor not found")
 
-	assert.Assert(t, test.diskAccess.Initialize(ctx, secondBlobStore.uuid, secondBlobStore) == nil)
+	assert.Equal(t, test.diskAccess.Initialize(ctx, secondBlobStore.uuid, secondBlobStore), nil)
 
 	// cannot re-initialize
-	assert.EqualString(
-		t,
+	assert.Equal(t,
 		test.diskAccess.Initialize(ctx, secondBlobStore.uuid, secondBlobStore).Error(),
 		"cannot initialize because verifyOnDiskVolumeUuid: <nil>")
 
 	// now try mounting with wrong UUID
-	assert.EqualString(
+	assert.Equal(
 		t,
 		test.diskAccess.Mount(ctx, 2, "wrongUuid", secondBlobStore, false).Error(),
 		"unexpected volume UUID: 6P5rgMCeGsA")
@@ -405,7 +403,7 @@ func TestTryMountIncorrectVolume(t *testing.T) {
 }
 
 func TestVolumeDescriptorRef(t *testing.T) {
-	assert.EqualString(t, volumeDescriptorRef.AsHex(), "0000000000000000000000000000000000000000000000000000000000000000")
+	assert.Equal(t, volumeDescriptorRef.AsHex(), "0000000000000000000000000000000000000000000000000000000000000000")
 }
 
 func md5Hex(input []byte) string {
@@ -529,7 +527,7 @@ func TestXorSlices(t *testing.T) {
 	a := []byte{0x01, 0x00}
 	b := []byte{0x11, 0x01}
 
-	assert.Assert(t, bytes.Equal(xorSlices(a, b), []byte{0x10, 0x01}))
+	assert.Equal(t, bytes.Equal(xorSlices(a, b), []byte{0x10, 0x01}), true)
 }
 
 func panicIfError(err error) {

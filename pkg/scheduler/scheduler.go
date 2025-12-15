@@ -2,10 +2,9 @@ package scheduler
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"time"
 
-	"github.com/function61/gokit/logex"
 	"github.com/robfig/cron/v3"
 )
 
@@ -15,7 +14,7 @@ type JobLastRun struct {
 	Error    string
 }
 
-type JobFn func(ctx context.Context, logger *log.Logger) error
+type JobFn func(ctx context.Context, logger *slog.Logger) error
 
 type Job struct {
 	Spec     JobSpec
@@ -69,14 +68,10 @@ type Controller struct {
 	triggerRequest  chan string
 	jobFinished     chan *jobResult
 	SnapshotReady   chan []JobSpec
-	jobLogger       *log.Logger
+	jobLogger       *slog.Logger
 }
 
-func New(
-	jobs []*Job,
-	jobLogger *log.Logger,
-	start func(func(context.Context) error),
-) *Controller {
+func New(jobs []*Job, jobLogger *slog.Logger, start func(func(context.Context) error)) *Controller {
 	c := &Controller{
 		make(chan *snapshotRequest),
 		make(chan string),
@@ -185,17 +180,16 @@ func (s *Controller) run(ctx context.Context, jobs []*Job) error {
 func (s *Controller) startJob(ctx context.Context, job *Job) {
 	job.Spec.NextRun = job.Schedule.Next(job.Spec.NextRun)
 
-	jlog := logex.Prefix("scheduler/"+job.Spec.Description, s.jobLogger)
-	jlogl := logex.Levels(jlog)
+	jlog := slog.With("subsystem", "scheduler/"+job.Spec.Description)
 
 	if job.Spec.Running {
-		jlogl.Error.Println("can't start job since previous instance is still running")
+		jlog.Error("can't start job since previous instance is still running")
 		return
 	}
 
 	job.Spec.Running = true
 
-	jlogl.Info.Println("starting")
+	jlog.Info("starting")
 
 	go func() {
 		started := time.Now()
@@ -217,9 +211,9 @@ func (s *Controller) startJob(ctx context.Context, job *Job) {
 		duration := result.run.Finished.Sub(result.run.Started)
 
 		if errorStr != "" {
-			jlogl.Error.Printf("in %s: %s", duration, errorStr)
+			jlog.Error("errored", "err", errorStr, "duration", duration)
 		} else {
-			jlogl.Info.Printf("completed in %s", duration)
+			jlog.Info("completed", "duration", duration)
 		}
 
 		s.jobFinished <- result

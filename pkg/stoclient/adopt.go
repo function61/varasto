@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/function61/gokit/osutil"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/spf13/cobra"
 )
@@ -53,27 +52,26 @@ func adoptEntrypoint() *cobra.Command {
 		Use:   "adopt [parentDirectoryId]",
 		Short: "Adopts current directory as Varasto collection",
 		Args:  cobra.ExactArgs(1),
-		Run: func(cmd *cobra.Command, args []string) {
-			osutil.ExitIfError(func(parentDirectoryId string) error {
-				ctx := osutil.CancelOnInterruptOrTerminate(nil)
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx := cmd.Context()
+			parentDirectoryID := args[0]
 
-				fullPath, err := os.Getwd()
-				if err != nil {
-					return err
+			fullPath, err := os.Getwd()
+			if err != nil {
+				return err
+			}
+
+			if err := adopt(ctx, fullPath, parentDirectoryID); err != nil {
+				return err
+			}
+
+			if push {
+				if err := pushCurrentWorkdir(ctx); err != nil {
+					return fmt.Errorf("push: %w", err)
 				}
+			}
 
-				if err := adopt(ctx, fullPath, parentDirectoryId); err != nil {
-					return err
-				}
-
-				if push {
-					if err := pushCurrentWorkdir(ctx); err != nil {
-						return fmt.Errorf("push: %w", err)
-					}
-				}
-
-				return nil
-			}(args[0]))
+			return nil
 		},
 	}
 

@@ -3,7 +3,6 @@ package stodebug
 import (
 	"fmt"
 
-	"github.com/function61/gokit/osutil"
 	"github.com/function61/varasto/pkg/blobstore/localfsblobstore"
 	"github.com/function61/varasto/pkg/easteregg"
 	"github.com/function61/varasto/pkg/stodupremover"
@@ -22,11 +21,14 @@ func Entrypoint() *cobra.Command {
 		Use:   "localfsblobstore-path [blobRef]",
 		Short: "Format FS path from BlobRef",
 		Args:  cobra.ExactArgs(1),
-		Run: func(cmd *cobra.Command, args []string) {
+		RunE: func(_ *cobra.Command, args []string) error {
 			ref, err := stotypes.BlobRefFromHex(args[0])
-			osutil.ExitIfError(err)
+			if err != nil {
+				return err
+			}
 
 			fmt.Println(localfsblobstore.RefToPath(*ref, "/"))
+			return nil
 		},
 	})
 

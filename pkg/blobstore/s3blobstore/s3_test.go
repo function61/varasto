@@ -7,7 +7,7 @@ import (
 
 	"github.com/aws/aws-sdk-go/aws/awserr"
 	"github.com/aws/aws-sdk-go/aws/request"
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 	"github.com/function61/varasto/pkg/stotypes"
 )
 
@@ -20,14 +20,14 @@ func TestDeserializeConfig(t *testing.T) {
 		AccessKeySecret: "wXQJhB...",
 		RegionID:        "eu-central-1",
 	}).Serialize())
-	assert.Assert(t, err == nil)
+	assert.Ok(t, err)
 
-	assert.EqualString(t, conf.Bucket, "varasto-test")
-	assert.EqualString(t, conf.Prefix, "/")
-	assert.EqualString(t, conf.AccessKeyID, "AKIAUZHTE3U35WCD5EHB")
-	assert.EqualString(t, conf.AccessKeySecret, "wXQJhB...")
-	assert.EqualString(t, conf.RegionID, "eu-central-1")
-	assert.EqualString(t, conf.Endpoint, "")
+	assert.Equal(t, conf.Bucket, "varasto-test")
+	assert.Equal(t, conf.Prefix, "/")
+	assert.Equal(t, conf.AccessKeyID, "AKIAUZHTE3U35WCD5EHB")
+	assert.Equal(t, conf.AccessKeySecret, "wXQJhB...")
+	assert.Equal(t, conf.RegionID, "eu-central-1")
+	assert.Equal(t, conf.Endpoint, "")
 }
 
 func TestDeserializeConfigWithEndpoint(t *testing.T) {
@@ -40,19 +40,19 @@ func TestDeserializeConfigWithEndpoint(t *testing.T) {
 		RegionID:        "eu-central-1",
 		Endpoint:        "s3.us-east-1.amazonaws.com",
 	}).Serialize())
-	assert.Assert(t, err == nil)
+	assert.Ok(t, err)
 
-	assert.EqualString(t, conf.Bucket, "varasto-test")
-	assert.EqualString(t, conf.Prefix, "/")
-	assert.EqualString(t, conf.AccessKeyID, "AKIAUZHTE3U35WCD5EHB")
-	assert.EqualString(t, conf.AccessKeySecret, "wXQJhB...")
-	assert.EqualString(t, conf.RegionID, "eu-central-1")
-	assert.EqualString(t, conf.Endpoint, "s3.us-east-1.amazonaws.com")
+	assert.Equal(t, conf.Bucket, "varasto-test")
+	assert.Equal(t, conf.Prefix, "/")
+	assert.Equal(t, conf.AccessKeyID, "AKIAUZHTE3U35WCD5EHB")
+	assert.Equal(t, conf.AccessKeySecret, "wXQJhB...")
+	assert.Equal(t, conf.RegionID, "eu-central-1")
+	assert.Equal(t, conf.Endpoint, "s3.us-east-1.amazonaws.com")
 }
 
 func TestDeserializeConfigInvalid(t *testing.T) {
 	_, err := deserializeConfig("varasto-test:/:AKIAUZHTE3U35WCD5EHB.missingSecret:eu-central-1")
-	assert.EqualString(t, err.Error(), "s3 options not in format bucket:prefix:accessKeyId:secret:region[:endpoint]")
+	assert.Equal(t, err.Error(), "s3 options not in format bucket:prefix:accessKeyId:secret:region[:endpoint]")
 }
 
 func TestBlobNamer(t *testing.T) {
@@ -62,7 +62,7 @@ func TestBlobNamer(t *testing.T) {
 
 	name := namer.Ref(*ref)
 
-	assert.EqualString(t, *name, "/mypath/16j7swfXgJRpypq8sAguT41WUeRtPNt2LQLQvzfJ5ZI")
+	assert.Equal(t, *name, "/mypath/16j7swfXgJRpypq8sAguT41WUeRtPNt2LQLQvzfJ5ZI")
 }
 
 func TestS3OperationErrorContextCancellation(t *testing.T) {

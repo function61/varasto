@@ -5,7 +5,6 @@ import (
 	"io"
 	"os"
 
-	"github.com/function61/gokit/osutil"
 	"github.com/spf13/cobra"
 )
 
@@ -16,8 +15,8 @@ func bulkUploadScriptEntrypoint() *cobra.Command {
 		Use:   "bulk [parentDirectory]",
 		Short: "Generates a shell script to adopt & push all subdirectories as collections",
 		Args:  cobra.ExactArgs(1),
-		Run: func(cmd *cobra.Command, args []string) {
-			osutil.ExitIfError(bulkUploadScriptGenerate(args[0], rm, os.Stdout))
+		RunE: func(_ *cobra.Command, args []string) error {
+			return bulkUploadScriptGenerate(args[0], rm, os.Stdout)
 		},
 	}
 

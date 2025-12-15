@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 )
 
 func TestSpeedMbps(t *testing.T) {
@@ -82,7 +82,7 @@ func TestSpeedMbps(t *testing.T) {
 
 	for _, tc := range tcs {
 		t.Run(tc.expectedOutput, func(t *testing.T) {
-			assert.EqualString(t, speedMbps(tc.input), tc.expectedOutput)
+			assert.Equal(t, speedMbps(tc.input), tc.expectedOutput)
 		})
 	}
 }

@@ -7,14 +7,14 @@ import (
 	"image"
 	"image/jpeg"
 	"io"
+	"log/slog"
 	"math"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/disintegration/imageorient"
-	"github.com/function61/gokit/ezhttp"
-	"github.com/function61/gokit/logex"
+	"github.com/function61/gokit/net/http/ezhttp"
 	"github.com/function61/varasto/pkg/stateresolver"
 	"github.com/function61/varasto/pkg/stoclient"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
@@ -23,21 +23,9 @@ import (
 	"golang.org/x/image/draw"
 )
 
-func collectionThumbnails(
-	ctx context.Context,
-	collectionID string,
-	moveNamedThumbnails bool,
-	conf *stoclient.ClientConfig,
-	logl *logex.Leveled,
-) error {
+func collectionThumbnails(ctx context.Context, collectionID string, moveNamedThumbnails bool, conf *stoclient.ClientConfig) error {
 	for {
-		more, err := collectionThumbnailsOneBatch(
-			ctx,
-			collectionID,
-			moveNamedThumbnails,
-			conf,
-			logl,
-		)
+		more, err := collectionThumbnailsOneBatch(ctx, collectionID, moveNamedThumbnails, conf)
 		if err != nil {
 			return err
 		}
@@ -50,13 +38,7 @@ func collectionThumbnails(
 
 // bool return is "more" - whether we need to call this worker again to continue with
 // more batches
-func collectionThumbnailsOneBatch(
-	ctx context.Context,
-	collectionID string,
-	moveNamedThumbnails bool,
-	conf *stoclient.ClientConfig,
-	logl *logex.Leveled,
-) (bool, error) {
+func collectionThumbnailsOneBatch(ctx context.Context, collectionID string, moveNamedThumbnails bool, conf *stoclient.ClientConfig) (bool, error) {
 	more := false
 
 	client := conf.Client()
@@ -86,16 +68,16 @@ func collectionThumbnailsOneBatch(
 	_, hasBanner := collFiles[stoservertypes.BannerPath]
 
 	if !hasBanner {
-		bannerURL, err := discoverBannerURL(ctx, coll, conf, logl)
+		bannerURL, err := discoverBannerURL(ctx, coll, conf)
 		if err != nil {
 			// not worth stopping mediascanner for
-			logl.Error.Printf("discoverBannerUrl: %v", err)
+			slog.Error("discoverBannerUrl", "err", err)
 		}
 
 		if bannerURL != "" {
 			bannerImage, err := downloadImage(ctx, bannerURL)
 			if err != nil {
-				logl.Error.Printf("downloadImage: %v", err)
+				slog.Error("downloadImage", "err", err)
 			} else {
 				defer bannerImage.Close()
 
@@ -143,7 +125,7 @@ func collectionThumbnailsOneBatch(
 			// "funny video.mp4" => "funny video.jpg"
 			thumbnailCounterpartName := usWithoutExt + ".jpg"
 
-			logl.Debug.Printf("thumbnailCounterpart<%s>", thumbnailCounterpartName)
+			slog.Debug("thumbnailCounterpart", "thumbnailCounterpartName", thumbnailCounterpartName)
 
 			if thumb, has := collFiles[thumbnailCounterpartName]; has {
 				// delete from original location
@@ -208,11 +190,11 @@ func collectionThumbnailsOneBatch(
 
 		if len(createdFiles) > maxBatchSize {
 			more = true
-			logl.Info.Printf("max batch size of %d reached - doing intermediate commit", maxBatchSize)
+			slog.Info("max batch size of %d reached - doing intermediate commit", "maxBatchSize", maxBatchSize)
 			break
 		}
 
-		logl.Debug.Printf("thumbnailing %s\n", file.Path)
+		slog.Debug("thumbnailing", "path", file.Path)
 
 		fileModifiedTime := time.Now()
 
@@ -223,7 +205,7 @@ func collectionThumbnailsOneBatch(
 			collectionID: collectionID,
 			client:       client,
 		}, imgObtainer, thumbOutput); err != nil {
-			logl.Error.Printf("makeThumbForFile %s: %v", file.Path, err)
+			slog.Error("makeThumbForFile", "path", file.Path, "err", err)
 			continue
 		}
 

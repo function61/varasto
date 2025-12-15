@@ -4,7 +4,7 @@ package childprocesscontroller
 import (
 	"context"
 	"io"
-	"log"
+	"log/slog"
 	"os"
 	"os/exec"
 	"runtime"
@@ -12,7 +12,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/function61/gokit/logex"
 	"github.com/function61/varasto/pkg/logtee"
 )
 
@@ -31,15 +30,15 @@ type Controller struct {
 	start         chan any
 	stop          chan any
 	exited        chan error
-	controlLogger *logex.Leveled
-	logger        *log.Logger // subprocess's stderr is logger.Println()'d here after per each line
+	controlLogger *slog.Logger
+	logger        *slog.Logger // subprocess's stderr is logger.Println()'d here after per each line
 }
 
 func New(
 	cmd []string,
 	description string,
-	controlLogger *log.Logger,
-	logger *log.Logger,
+	controlLogger *slog.Logger,
+	logger *slog.Logger,
 	starter func(func(context.Context) error),
 ) *Controller {
 	proc := &Controller{
@@ -48,7 +47,7 @@ func New(
 		start:         make(chan any),
 		stop:          make(chan any),
 		exited:        make(chan error, 1),
-		controlLogger: logex.Levels(controlLogger),
+		controlLogger: controlLogger,
 		logger:        logger,
 	}
 
@@ -105,11 +104,11 @@ func (s *Controller) handler(ctx context.Context) error {
 	}
 
 	stopSubprocess := func() {
-		s.controlLogger.Info.Printf("interrupting pid %d", cmd.Process.Pid)
+		s.controlLogger.Info("interrupting", "pid", cmd.Process.Pid)
 
 		if runtime.GOOS != "windows" {
 			if err := cmd.Process.Signal(os.Interrupt); err != nil {
-				s.controlLogger.Error.Printf("Interrupt(): %v", err)
+				s.controlLogger.Error("Interrupt()", "err", err)
 			}
 		} else {
 			// JFC, the glue huffers at Microsoft don't have a way to send "please stop"
@@ -118,7 +117,7 @@ func (s *Controller) handler(ctx context.Context) error {
 			// therefore for Windows as a hack we close the stdin sentinel, which is meant
 			// for the sub-process as a signal to stop because the parent died.
 			if err := cmdStdinSentinel.Close(); err != nil {
-				s.controlLogger.Error.Printf("cmdStdinSentinel: %v", err)
+				s.controlLogger.Error("cmdStdinSentinel", "err", err)
 			}
 		}
 
@@ -139,15 +138,15 @@ func (s *Controller) handler(ctx context.Context) error {
 			if exited {
 				break
 			} else {
-				s.controlLogger.Error.Println("not exited within 10s of interrupt")
+				s.controlLogger.Error("not exited within 10s of interrupt")
 				// continue waiting
 			}
 		}
 
 		if err != nil {
-			s.controlLogger.Error.Printf("unclean exit: %v", err)
+			s.controlLogger.Error("unclean exit", "err", err)
 		} else {
-			s.controlLogger.Info.Println("stopped cleanly")
+			s.controlLogger.Info("stopped cleanly")
 		}
 
 		cmd = nil
@@ -171,7 +170,7 @@ func (s *Controller) handler(ctx context.Context) error {
 		// TODO: what about stdout?
 
 		cmd.Stderr = logtee.NewLineSplitterTee(io.Discard, func(line string) {
-			s.logger.Println(line)
+			s.logger.Info(line)
 		})
 
 		// open stdin that does nothing, so that subprocess can detect closure of its
@@ -188,7 +187,7 @@ func (s *Controller) handler(ctx context.Context) error {
 			return
 		}
 
-		s.controlLogger.Info.Printf("started (pid %d)", cmd.Process.Pid)
+		s.controlLogger.Info("started", "pid", cmd.Process.Pid)
 
 		s.setStatus(&Status{
 			Description: s.description,
@@ -229,10 +228,7 @@ func (s *Controller) handler(ctx context.Context) error {
 			if desiredRunning {
 				dur := 5 * time.Second
 
-				s.controlLogger.Error.Printf(
-					"unexpected exit with %v (restarting in %s)",
-					err,
-					dur)
+				s.controlLogger.Error("unexpected exit", "err", err, "restarting_in", dur)
 
 				select {
 				case <-time.After(dur):
@@ -243,7 +239,7 @@ func (s *Controller) handler(ctx context.Context) error {
 
 				startChildProcess()
 			} else {
-				s.controlLogger.Debug.Printf("process %s expectedly exited with %v", s.description, err)
+				s.controlLogger.Debug("process expectedly exited", "process", s.description, "err", err)
 			}
 		}
 	}

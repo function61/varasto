@@ -10,13 +10,13 @@ import (
 
 	"bazil.org/fuse"
 	"bazil.org/fuse/fs"
-	"github.com/function61/varasto/pkg/mutexmap"
+	"github.com/function61/gokit/sync/syncutil"
 )
 
 type dirByIDQuery struct {
 	srv          *FsServer
 	inode        uint64
-	fetchByDirID *mutexmap.M
+	fetchByDirID *syncutil.MutexMap
 	cache        map[string]fs.Node
 	cacheDents   []fuse.Dirent
 	cacheMu      sync.Mutex
@@ -31,7 +31,7 @@ func NewDirByIDQuery(srv *FsServer) *dirByIDQuery {
 	return &dirByIDQuery{
 		srv:          srv,
 		inode:        nextInode(),
-		fetchByDirID: mutexmap.New(),
+		fetchByDirID: syncutil.NewMutexMap(),
 		cache:        map[string]fs.Node{},
 		cacheDents:   []fuse.Dirent{},
 	}

@@ -4,20 +4,18 @@ package restartcontroller
 import (
 	"context"
 	"errors"
-	"log"
-
-	"github.com/function61/gokit/logex"
+	"log/slog"
 )
 
 type Controller struct {
 	restart chan any
-	logl    *logex.Leveled
+	log     *slog.Logger
 }
 
-func New(logger *log.Logger) *Controller {
+func New(logger *slog.Logger) *Controller {
 	return &Controller{
 		restart: make(chan any),
-		logl:    logex.Levels(logger),
+		log:     logger,
 	}
 }
 
@@ -50,14 +48,14 @@ func (r *Controller) Run(ctx context.Context, run func(ctx context.Context) erro
 	for {
 		select {
 		case <-r.restart:
-			r.logl.Info.Println("stopping due to restart request")
+			r.log.Info("stopping due to restart request")
 
 			cancelFn()
 
 			if err := <-stopped; err != nil {
-				r.logl.Error.Printf("stopped but with error (will start anyway): %v", err)
+				r.log.Error("stopped but with error (will start anyway)", "err", err)
 			} else {
-				r.logl.Info.Println("graceful stop; starting")
+				r.log.Info("graceful stop; starting")
 			}
 
 			start()

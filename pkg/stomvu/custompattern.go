@@ -5,7 +5,6 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/function61/gokit/osutil"
 	"github.com/spf13/cobra"
 )
 
@@ -23,9 +22,7 @@ func customMonthlyPattern(reString string, dateformat string) func(name string) 
 			return ""
 		}
 
-		return filepath.Join(
-			ts.Format("2006"),
-			ts.Format("01"))
+		return filepath.Join(ts.Format("2006"), ts.Format("01"))
 	}
 }
 
@@ -36,8 +33,8 @@ func customMonthlyPatternEntrypoint() *cobra.Command {
 		Use:   "custom-monthly [regexp] [dateformat]",
 		Short: "Custom date pattern for moving to monthly folders. The first capture group must be the timestamp",
 		Args:  cobra.ExactArgs(2),
-		Run: func(cmd *cobra.Command, args []string) {
-			osutil.ExitIfError(runOrExplainPlan(customMonthlyPattern(args[0], args[1]), doIt))
+		RunE: func(_ *cobra.Command, args []string) error {
+			return runOrExplainPlan(customMonthlyPattern(args[0], args[1]), doIt)
 		},
 	}
 

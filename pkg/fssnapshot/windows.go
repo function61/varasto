@@ -2,27 +2,25 @@ package fssnapshot
 
 import (
 	"fmt"
-	"log"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
-
-	"github.com/function61/gokit/logex"
 )
 
 // I wrote an overview of this process @ https://github.com/restic/restic/issues/340#issuecomment-442446540
 // thanks for pointers: https://github.com/restic/restic/issues/340#issuecomment-307636386
 
-func WindowsSnapshotter(logger *log.Logger) Snapshotter {
+func WindowsSnapshotter(logger *slog.Logger) Snapshotter {
 	return &windowsSnapshotter{
-		log: logex.Levels(logex.NonNil(logger)),
+		log: logger,
 	}
 }
 
 type windowsSnapshotter struct {
-	log *logex.Leveled
+	log *slog.Logger
 }
 
 func (w *windowsSnapshotter) Snapshot(path string) (*Snapshot, error) {
@@ -42,10 +40,7 @@ func (w *windowsSnapshotter) Snapshot(path string) (*Snapshot, error) {
 		"create",
 		fmt.Sprintf(`Volume="%s:\"`, driveLetter)).CombinedOutput()
 	if err != nil {
-		return nil, fmt.Errorf(
-			"error creating snapshot: %s, output: %s",
-			err.Error(),
-			createSnapshotOutput)
+		return nil, fmt.Errorf("error creating snapshot: %s, output: %s", err.Error(), createSnapshotOutput)
 	}
 
 	snapshotID := findSnapshotIDFromCreateOutput(string(createSnapshotOutput))
@@ -58,10 +53,10 @@ func (w *windowsSnapshotter) Snapshot(path string) (*Snapshot, error) {
 			return
 		}
 
-		w.log.Info.Printf("cleaning snapshot %s", snapshotID)
+		w.log.Info("cleaning snapshot", "snapshotID", snapshotID)
 
 		if err := deleteSnapshot(snapshotID); err != nil {
-			w.log.Error.Printf("cleaning up snapshot: %v", err)
+			w.log.Error("cleaning up snapshot", "err", err)
 		}
 	}()
 
@@ -72,10 +67,7 @@ func (w *windowsSnapshotter) Snapshot(path string) (*Snapshot, error) {
 		"shadows",
 		"/Shadow="+snapshotID).CombinedOutput()
 	if err != nil {
-		return nil, fmt.Errorf(
-			"unable to list snapshot details: %s, output: %s",
-			err.Error(),
-			getSnapshotDetailsOutput)
+		return nil, fmt.Errorf("unable to list snapshot details: %s, output: %s", err.Error(), getSnapshotDetailsOutput)
 	}
 
 	snapshotDeviceID := findSnapshotDeviceFromDetailsOutput(string(getSnapshotDetailsOutput))
@@ -104,10 +96,7 @@ func (w *windowsSnapshotter) Snapshot(path string) (*Snapshot, error) {
 		windowsPath(snapshotDeviceID+"/"))
 	mklinkOutput, err := mklinkCmd.CombinedOutput()
 	if err != nil {
-		return nil, fmt.Errorf(
-			"failed to make directory symlink: %s, output: %s",
-			err.Error(),
-			mklinkOutput)
+		return nil, fmt.Errorf("failed to make directory symlink: %s, output: %s", err.Error(), mklinkOutput)
 	}
 
 	completedSuccesfully = true // cancel cleanups
@@ -143,10 +132,7 @@ func deleteSnapshot(shadowID string) error {
 
 	removeSnapshotOutput, err := removeSnapshotCmd.CombinedOutput()
 	if err != nil {
-		return fmt.Errorf(
-			"unable to remove Snapshot: %s, output: %s",
-			err.Error(),
-			removeSnapshotOutput)
+		return fmt.Errorf("unable to remove Snapshot: %s, output: %s", err.Error(), removeSnapshotOutput)
 	}
 
 	return nil

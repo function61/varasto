@@ -3,11 +3,11 @@ package stoutils
 import (
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 )
 
 func TestParseDomainSocketPath(t *testing.T) {
-	assert.EqualString(t, ParseDomainSocketPath("domainsocket:///var/run/docker.sock"), "/var/run/docker.sock")
-	assert.EqualString(t, ParseDomainSocketPath("domainsocket:/var/run/docker.sock"), "")
-	assert.EqualString(t, ParseDomainSocketPath(":80"), "")
+	assert.Equal(t, parseDomainSocketPath("unix:///var/run/docker.sock"), "/var/run/docker.sock")
+	assert.Equal(t, parseDomainSocketPath("unix:/var/run/docker.sock"), "")
+	assert.Equal(t, parseDomainSocketPath(":80"), "")
 }

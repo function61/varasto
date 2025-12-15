@@ -7,8 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/function61/gokit/ezhttp"
-	"github.com/function61/gokit/osutil"
+	"github.com/function61/gokit/net/http/ezhttp"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/samber/lo"
 	"github.com/spf13/cobra"
@@ -20,8 +19,8 @@ func healthEntrypoint() *cobra.Command {
 		Short:  "Run healthcheck against the server",
 		Hidden: true, // run by automation
 		Args:   cobra.NoArgs,
-		Run: func(cmd *cobra.Command, args []string) {
-			osutil.ExitIfError(wrapWithStopSupport(health))
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return health(cmd.Context())
 		},
 	}
 }
@@ -33,7 +32,7 @@ func health(ctx context.Context) error {
 	}
 
 	healthRoot := stoservertypes.Health{}
-	if _, err := ezhttp.Get(ctx, clientConfig.URLBuilder().GetHealth(), ezhttp.RespondsJson(&healthRoot, true)); err != nil {
+	if _, err := ezhttp.Get(ctx, clientConfig.URLBuilder().GetHealth(), ezhttp.RespondsJSONAllowUnknownFields(&healthRoot)); err != nil {
 		return err
 	}
 

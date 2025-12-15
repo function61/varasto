@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/function61/gokit/osutil"
 	"github.com/spf13/cobra"
 )
 
@@ -40,10 +39,8 @@ func rmEntrypoint() *cobra.Command {
 		Use:   "rm <path>",
 		Short: "Removes a local clone of collection, but only if remote has full state",
 		Args:  cobra.ExactArgs(1),
-		Run: func(cmd *cobra.Command, args []string) {
-			osutil.ExitIfError(wrapWithStopSupport(func(ctx context.Context) error {
-				return rm(ctx, args[0])
-			}))
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return rm(cmd.Context(), args[0])
 		},
 	}
 }

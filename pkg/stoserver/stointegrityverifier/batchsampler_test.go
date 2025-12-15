@@ -3,7 +3,7 @@ package stointegrityverifier
 import (
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 	"github.com/function61/varasto/pkg/stotypes"
 )
 
@@ -30,7 +30,7 @@ func TestSampler(t *testing.T) {
 func TestInvalidSpec(t *testing.T) {
 	sampleSpec := "wrong"
 	_, err := CreateSampler(&sampleSpec)
-	assert.EqualString(t, err.Error(), "invalid sampling spec. expected binary string like 01; got 'wrong'")
+	assert.Equal(t, err.Error(), "invalid sampling spec. expected binary string like 01; got 'wrong'")
 }
 
 func TestNextSampleSpecification(t *testing.T) {
@@ -51,7 +51,7 @@ func TestNextSampleSpecification(t *testing.T) {
 		t.Run(test.sampleSpecification, func(t *testing.T) {
 			next, wrapped, err := NextSampleSpecification(test.sampleSpecification)
 			assert.Ok(t, err)
-			assert.EqualString(t, next, test.next)
+			assert.Equal(t, next, test.next)
 			assert.Assert(t, wrapped == test.wrapped)
 		})
 	}

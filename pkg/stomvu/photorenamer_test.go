@@ -3,7 +3,7 @@ package stomvu
 import (
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 )
 
 func TestDetectPhotoVideoDate(t *testing.T) {
@@ -29,7 +29,7 @@ func TestDetectPhotoVideoDate(t *testing.T) {
 				output = "nomatch"
 			}
 
-			assert.EqualString(t, output, tc.expect)
+			assert.Equal(t, output, tc.expect)
 		})
 	}
 }

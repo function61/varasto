@@ -3,7 +3,6 @@ package stomvu
 import (
 	"path/filepath"
 
-	"github.com/function61/gokit/osutil"
 	"github.com/function61/varasto/pkg/seasonepisodedetector"
 	"github.com/spf13/cobra"
 )
@@ -15,8 +14,8 @@ func tvEntrypoint() *cobra.Command {
 		Use:   "tv",
 		Short: "Renames TV episodes",
 		Args:  cobra.NoArgs,
-		Run: func(cmd *cobra.Command, args []string) {
-			osutil.ExitIfError(runOrExplainPlan(episodeFromFilename, doIt))
+		RunE: func(_ *cobra.Command, _ []string) error {
+			return runOrExplainPlan(episodeFromFilename, doIt)
 		},
 	}
 

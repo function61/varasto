@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"slices"
 	"sort"
@@ -15,8 +15,7 @@ import (
 	"github.com/function61/eventkit/command"
 	"github.com/function61/eventkit/eventlog"
 	"github.com/function61/eventkit/httpcommand"
-	"github.com/function61/gokit/httpauth"
-	"github.com/function61/gokit/logex"
+	"github.com/function61/gokit/net/http/httpauth"
 	"github.com/function61/varasto/pkg/blobstore/googledriveblobstore"
 	"github.com/function61/varasto/pkg/blobstore/s3blobstore"
 	"github.com/function61/varasto/pkg/blorm"
@@ -37,7 +36,7 @@ type cHandlers struct {
 	db             *bbolt.DB
 	conf           *ServerConfig
 	ivController   *stointegrityverifier.Controller
-	logger         *log.Logger
+	logger         *slog.Logger
 	configReloader *configReloader
 }
 
@@ -330,7 +329,7 @@ func (c *cHandlers) mountVolume(
 		}
 
 		// try mounting the volume
-		driver, err := getDriver(*vol, *mountSpec, logex.Discard)
+		driver, err := getDriver(*vol, *mountSpec, c.logger)
 		if err != nil {
 			return err
 		}
@@ -341,21 +340,17 @@ func (c *cHandlers) mountVolume(
 			}
 
 			if vol.BlobCount != 0 {
-				return fmt.Errorf(
-					"volume descriptor not found which is unexpected since volume has %d blob(s)",
-					vol.BlobCount)
+				return fmt.Errorf("volume descriptor not found which is unexpected since volume has %d blob(s)", vol.BlobCount)
 			}
 
-			logex.Levels(c.logger).Info.Printf("initializing volume %s", vol.UUID)
+			c.logger.Info("initializing volume", "volume", vol.UUID)
 
 			if err := c.conf.DiskAccess.Initialize(ctx.Ctx, vol.UUID, driver); err != nil {
 				return fmt.Errorf("volume initialization failed: %v", err)
 			}
 
 			if err := c.conf.DiskAccess.Mountable(ctx.Ctx, vol.ID, vol.UUID, driver); err != nil {
-				return fmt.Errorf(
-					"volume not mountable after successful initialization: %v",
-					err)
+				return fmt.Errorf("volume not mountable after successful initialization: %v", err)
 			}
 		}
 
@@ -1105,7 +1100,7 @@ func (c *cHandlers) NodeSmartScan(cmd *stoservertypes.NodeSmartScan, ctx *comman
 // helper for reloading config if underlying operation succeeded
 func (c *cHandlers) confreload(err error) error {
 	if err == nil {
-		logex.Levels(c.logger).Info.Println("reloading config in a few seconds")
+		c.logger.Info("reloading config in a few seconds")
 
 		c.configReloader.ReloadConfig()
 	}

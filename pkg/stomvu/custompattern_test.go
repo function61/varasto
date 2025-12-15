@@ -3,7 +3,7 @@ package stomvu
 import (
 	"testing"
 
-	"github.com/function61/gokit/assert"
+	"github.com/function61/gokit/testing/assert"
 )
 
 func TestCustomMonthlyPattern(t *testing.T) {
@@ -20,7 +20,7 @@ func TestCustomMonthlyPattern(t *testing.T) {
 
 	for _, tc := range tcs {
 		t.Run(tc.input, func(t *testing.T) {
-			assert.EqualString(t, phoneCallPattern(tc.input), tc.expect)
+			assert.Equal(t, phoneCallPattern(tc.input), tc.expect)
 		})
 	}
 }

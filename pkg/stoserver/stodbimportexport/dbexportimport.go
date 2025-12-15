@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/function61/gokit/fileexists"
+	"github.com/function61/gokit/os/osutil"
 	"github.com/function61/varasto/pkg/blorm"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"go.etcd.io/bbolt"
@@ -54,7 +54,7 @@ func Export(tx *bbolt.Tx, output io.Writer) error {
 }
 
 func Import(content io.Reader, dbLocation string) error {
-	exists, err := fileexists.Exists(dbLocation)
+	exists, err := osutil.Exists(dbLocation)
 	if exists || err != nil {
 		return fmt.Errorf(
 			"bailing out for safety because database already exists in %s\npro-tip: rename previous DB to %s.backup to start with a fresh import-able database",

@@ -6,11 +6,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"slices"
 	"time"
 
-	"github.com/function61/gokit/logex"
 	"github.com/function61/varasto/pkg/blorm"
 	"github.com/function61/varasto/pkg/stoserver/stodiskaccess"
 	"github.com/function61/varasto/pkg/stotypes"
@@ -29,7 +28,7 @@ type Controller struct {
 	stop                chan string
 	stopped             chan string
 	opListRunningJobIDs chan chan []string
-	logl                *logex.Leveled
+	logger              *slog.Logger
 }
 
 // public API
@@ -54,7 +53,7 @@ func NewController(
 	ivJobRepository blorm.Repository,
 	blobRepository blorm.Repository,
 	diskAccess *stodiskaccess.Controller,
-	logger *log.Logger,
+	logger *slog.Logger,
 	start func(fn func(context.Context) error),
 ) *Controller {
 	ctrl := &Controller{
@@ -67,7 +66,7 @@ func NewController(
 		stop:                make(chan string, 1),
 		stopped:             make(chan string, 1),
 		opListRunningJobIDs: make(chan chan []string),
-		logl:                logex.Levels(logger),
+		logger:              logger,
 	}
 
 	start(func(ctx context.Context) error {
@@ -87,7 +86,7 @@ func (c *Controller) run(ctx context.Context) error {
 		case <-ctx.Done():
 			// wait for all to stop
 			for len(c.runningJobIDs) > 0 {
-				c.logl.Info.Printf("waiting %d job(s) to stop", len(c.runningJobIDs))
+				c.logger.Info("waiting job(s) to stop", "num", len(c.runningJobIDs))
 
 				handleStopped(<-c.stopped)
 			}
@@ -96,19 +95,19 @@ func (c *Controller) run(ctx context.Context) error {
 		case jobID := <-c.stop:
 			jobCancel, found := c.runningJobIDs[jobID]
 			if !found {
-				c.logl.Error.Printf("did not find job %s", jobID)
+				c.logger.Error("did not find job", "jobID", jobID)
 				continue
 			}
 
-			c.logl.Info.Printf("stopping job %s", jobID)
+			c.logger.Info("stopping", "jobID", jobID)
 			jobCancel()
 		case jobID := <-c.stopped:
 			handleStopped(jobID)
 		case jobID := <-c.resume:
-			c.logl.Info.Printf("resuming job %s", jobID)
+			c.logger.Info("resuming", "jobID", jobID)
 
 			if err := c.resumeJob(ctx, jobID); err != nil {
-				c.logl.Error.Printf("resumeJob: %v", err)
+				c.logger.Error("resumeJob", "err", err)
 			}
 		case result := <-c.opListRunningJobIDs:
 			jobIds := []string{}
@@ -142,7 +141,7 @@ func (c *Controller) resumeJob(ctx context.Context, jobID string) error {
 		defer cancel()
 
 		if err := c.resumeJobWorker(jobCtx, job); err != nil {
-			c.logl.Error.Printf("resumeJobWorker: %v", err)
+			c.logger.Error("resumeJobWorker", "err", err)
 		}
 
 		c.stopped <- jobID
@@ -286,7 +285,7 @@ func (c *Controller) resumeJobWorker(
 
 	job.Completed = time.Now()
 
-	c.logl.Debug.Println("finished")
+	c.logger.Debug("finished")
 
 	return nil
 }

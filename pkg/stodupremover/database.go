@@ -5,14 +5,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"regexp"
 	"time"
 
-	"github.com/function61/gokit/atomicfilewrite"
-	"github.com/function61/gokit/ezhttp"
+	"github.com/function61/gokit/net/http/ezhttp"
+	"github.com/function61/gokit/os/osutil"
 	"github.com/function61/varasto/pkg/stoclient"
 )
 
@@ -89,10 +88,7 @@ func refreshDatabase(ctx context.Context) error {
 	}
 	defer res.Body.Close()
 
-	return atomicfilewrite.Write(dbLocation, func(sink io.Writer) error {
-		_, err := io.Copy(sink, res.Body)
-		return err
-	})
+	return osutil.WriteFileAtomicFromReader(dbLocation, res.Body)
 }
 
 func resolveDBLocation() (string, error) {

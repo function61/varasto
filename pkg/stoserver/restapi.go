@@ -10,7 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"path"
@@ -22,14 +22,12 @@ import (
 	"time"
 
 	"github.com/function61/eventkit/guts"
-	"github.com/function61/gokit/appuptime"
-	"github.com/function61/gokit/cryptoutil"
-	"github.com/function61/gokit/dynversion"
-	"github.com/function61/gokit/httpauth"
-	"github.com/function61/gokit/logex"
+	"github.com/function61/gokit/app/appuptime"
+	"github.com/function61/gokit/app/dynversion"
+	"github.com/function61/gokit/crypto/cryptoutil"
+	"github.com/function61/gokit/net/http/httpauth"
+	"github.com/function61/gokit/time/timeutil"
 	"github.com/function61/varasto/pkg/blorm"
-	"github.com/function61/varasto/pkg/duration"
-	"github.com/function61/varasto/pkg/gokitbp"
 	"github.com/function61/varasto/pkg/scheduler"
 	"github.com/function61/varasto/pkg/stateresolver"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
@@ -41,15 +39,16 @@ import (
 	"github.com/function61/varasto/pkg/stotypes"
 	"github.com/function61/varasto/pkg/stoutils"
 	"github.com/minio/sha256-simd"
+	"github.com/samber/lo"
 	"go.etcd.io/bbolt"
 )
 
 type handlers struct {
-	db           *bbolt.DB
-	conf         *ServerConfig
-	ivController *stointegrityverifier.Controller
-	logger       *log.Logger    // for sub-components
-	logl         *logex.Leveled // for our logging
+	db                     *bbolt.DB
+	conf                   *ServerConfig
+	ivController           *stointegrityverifier.Controller
+	loggerForSubcomponents *slog.Logger // for sub-components
+	logger                 *slog.Logger // for our logging
 }
 
 func defineRestAPI(
@@ -58,14 +57,14 @@ func defineRestAPI(
 	db *bbolt.DB,
 	ivController *stointegrityverifier.Controller,
 	mwares httpauth.MiddlewareChainMap,
-	logger *log.Logger,
+	logger *slog.Logger,
 ) {
 	var han stoservertypes.HttpHandlers = &handlers{
 		db,
 		conf,
 		ivController,
 		logger,
-		logex.Levels(logger),
+		logger.With("subsystem", "restapi"),
 	}
 
 	stoservertypes.RegisterRoutes(han, mwares, func(method, path string, fn http.HandlerFunc) {
@@ -569,7 +568,7 @@ func (h *handlers) CommitChangeset(rctx *httpauth.RequestContext, changeset stos
 
 	// FIXME: add "produces" to here because commitChangesetInternal responds with updated collection
 	if coll != nil {
-		h.logl.Debug.Printf("committed %s to coll %s", changeset.ID, coll.ID)
+		h.logger.Debug("committed", "collection", coll.ID, "changeset", changeset.ID)
 
 		ignoreError(outJSON(w, coll))
 	}
@@ -875,7 +874,7 @@ func (h *handlers) GetReplicationStatuses(rctx *httpauth.RequestContext, w http.
 			if hasController {
 				errorStr := func() *string {
 					if err := controller.Error(); err != nil {
-						return gokitbp.Pointer(err.Error())
+						return lo.ToPtr(err.Error())
 					} else {
 						return nil
 					}
@@ -887,7 +886,7 @@ func (h *handlers) GetReplicationStatuses(rctx *httpauth.RequestContext, w http.
 				panicIfError(err)
 
 				if anyQueued {
-					return makeStat(0, gokitbp.Pointer("Queued I/Os but replication paused"))
+					return makeStat(0, lo.ToPtr("Queued I/Os but replication paused"))
 				} else {
 					return makeStat(100, nil)
 				}
@@ -1302,7 +1301,7 @@ func (h *handlers) DownloadUbackupStoredBackup(rctx *httpauth.RequestContext, w 
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, path.Base(id)))
 
-	if err := downloadBackup(id, w, *conf, h.logger); err != nil {
+	if err := downloadBackup(r.Context(), id, w, *conf, h.loggerForSubcomponents.With("subsystem", "ubackup")); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
 }
@@ -1316,7 +1315,7 @@ func (h *handlers) GetUbackupStoredBackups(rctx *httpauth.RequestContext, w http
 		return nil
 	}
 
-	backups, err := listUbackupStoredBackups(conf.Storage, h.logger)
+	backups, err := listUbackupStoredBackups(r.Context(), conf.Storage, h.loggerForSubcomponents.With("subsystem", "ubackup"))
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return nil
@@ -1391,7 +1390,7 @@ func (h *handlers) DownloadBlob(rctx *httpauth.RequestContext, w http.ResponseWr
 	defer file.Close()
 
 	if _, err := io.Copy(w, file); err != nil {
-		h.logl.Error.Printf("error copying blob to response: %v", err)
+		h.logger.Error("error copying blob to response", "err", err)
 		return
 	}
 }
@@ -1785,7 +1784,7 @@ func getHealthCheckerGraph(db *bbolt.DB, conf *ServerConfig) (stohealth.HealthCh
 			volHealth := staticHealthBuilder(vol.Label, nil)
 
 			reportAge := now.Sub(report.Time)
-			agoText := fmt.Sprintf("Checked %s ago", duration.Humanize(reportAge))
+			agoText := fmt.Sprintf("Checked %s ago", timeutil.HumanizeDuration(reportAge))
 
 			if !report.Passed {
 				return volHealth.Fail(agoText)

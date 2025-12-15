@@ -8,8 +8,7 @@ import (
 	"time"
 
 	"github.com/function61/eventkit/command"
-	"github.com/function61/gokit/logex"
-	"github.com/function61/varasto/pkg/byteshuman"
+	"github.com/function61/gokit/app/byteshuman"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/storeplication"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
@@ -59,8 +58,7 @@ func (c *cHandlers) VolumeDecommission(cmd *stoservertypes.VolumeDecommission, c
 		}
 
 		if vol.BlobCount != 0 {
-			return fmt.Errorf(
-				"refusing to decommission non-empty volume (has %d blobs) for your safety. Mark data lost first",
+			return fmt.Errorf("refusing to decommission non-empty volume (has %d blobs) for your safety. Mark data lost first",
 				vol.BlobCount)
 		}
 
@@ -84,8 +82,7 @@ func (c *cHandlers) VolumeDecommission(cmd *stoservertypes.VolumeDecommission, c
 			policy := record.(*stotypes.ReplicationPolicy)
 
 			if slices.Contains(policy.DesiredVolumes, vol.ID) {
-				return fmt.Errorf(
-					"policy '%s' still wants to write data to the volume you're trying to decommission",
+				return fmt.Errorf("policy '%s' still wants to write data to the volume you're trying to decommission",
 					policy.Name)
 			}
 
@@ -116,8 +113,7 @@ func (c *cHandlers) VolumeRemoveQueuedReplications(cmd *stoservertypes.VolumeRem
 	if _, hasReplicationController := c.conf.ReplicationControllers[from]; hasReplicationController {
 		// no other danger but the controller reads a batch of work (blob refs) into memory,
 		// so it could operate on canceled work for a while if we let this happen
-		return fmt.Errorf(
-			"volume %d has replication controller running. Please stop it first, e.g. by unmounting the volume",
+		return fmt.Errorf("volume %d has replication controller running. Please stop it first, e.g. by unmounting the volume",
 			from)
 	}
 
@@ -147,16 +143,12 @@ func (c *cHandlers) VolumeRemoveQueuedReplications(cmd *stoservertypes.VolumeRem
 	}
 
 	if removed == 0 {
-		return fmt.Errorf(
-			"volume %d (with %d blobs) didn't have any queued replications",
+		return fmt.Errorf("volume %d (with %d blobs) didn't have any queued replications",
 			from,
 			totalBlobs)
 	}
 
-	logex.Levels(c.logger).Info.Printf(
-		"VolumeRemoveQueuedReplications %d/%d",
-		removed,
-		totalBlobs)
+	c.logger.Info("VolumeRemoveQueuedReplications", "removed", removed, "totalBlobs", totalBlobs)
 
 	return nil
 }
@@ -415,7 +407,7 @@ func (c *cHandlers) DatabaseDiscoverReconcilableReplicationPolicies(cmd *stoserv
 		return time.Since(ts) > 2*time.Hour
 	}
 
-	logl := logex.Levels(logex.Prefix("reconciliation", c.logger))
+	logger := c.logger.With("subsystem", "reconciliation")
 
 	// load all policies into memory for quick access
 	policyByID := map[string]*stotypes.ReplicationPolicy{}
@@ -434,7 +426,7 @@ func (c *cHandlers) DatabaseDiscoverReconcilableReplicationPolicies(cmd *stoserv
 		return err
 	}
 
-	fixedReplPolicies := 0
+	fixedReplicationPolicyCount := 0
 	validatedDEKEnvelopes := 0
 
 	report := NewReconciliationCompletionReport()
@@ -459,7 +451,7 @@ func (c *cHandlers) DatabaseDiscoverReconcilableReplicationPolicies(cmd *stoserv
 				return err
 			}
 
-			fixedReplPolicies++
+			fixedReplicationPolicyCount++
 		}
 
 		if cmd.ValidateDataEncryptionKeys {
@@ -513,13 +505,7 @@ func (c *cHandlers) DatabaseDiscoverReconcilableReplicationPolicies(cmd *stoserv
 		return err
 	}
 
-	if num := fixedReplPolicies; num > 0 {
-		logl.Info.Printf("fixed %d replication policies", num)
-	}
-
-	if num := validatedDEKEnvelopes; num > 0 {
-		logl.Info.Printf("validated %d DEK envelopes", num)
-	}
+	logger.Info("completed", "fixedReplicationPolicyCount", fixedReplicationPolicyCount, "validatedDEKEnvelopes", validatedDEKEnvelopes)
 
 	latestReconciliationReport = report
 
@@ -579,7 +565,7 @@ func (c *cHandlers) DatabaseScanAbandoned(cmd *stoservertypes.DatabaseScanAbando
 	}
 	defer func() { ignoreError(tx.Rollback()) }()
 
-	logl := logex.Levels(logex.Prefix("abandonedscanner", c.logger))
+	logger := c.logger.With("subsystem", "abandonedscanner")
 
 	blobCount := 0
 	abandoned := 0
@@ -606,23 +592,20 @@ func (c *cHandlers) DatabaseScanAbandoned(cmd *stoservertypes.DatabaseScanAbando
 		totalSize += uint64(blob.Size)
 
 		if len(blob.Volumes) == 0 {
-			logl.Error.Printf("Blob[%s] without a volume", blob.Ref.AsHex())
+			logger.Error("blob without a volume", "ref", blob.Ref.AsHex())
 		}
 
 		if len(blob.Crc32) == 0 {
-			logl.Error.Printf("Blob[%s] without Crc32", blob.Ref.AsHex())
+			logger.Error("blob without a crc32", "ref", blob.Ref.AsHex())
 		}
 
 		if _, known := knownEncryptionKeys[blob.EncryptionKeyID]; !known {
-			logl.Error.Printf(
-				"Blob[%s] refers to unknown EncryptionKeyId[%s]",
-				blob.Ref.AsHex(),
-				blob.EncryptionKeyID)
+			logger.Error("blob refers to unknown encryption key", "ref", blob.Ref.AsHex(), "EncryptionKeyId", blob.EncryptionKeyID)
 		}
 
 		if !blob.Referenced {
 			abandoned++
-			logl.Error.Printf("Abandoned Blob[%s]", blob.Ref.AsHex())
+			logger.Error("abandoned blob", "hash", blob.Ref.AsHex())
 		}
 
 		return nil
@@ -630,11 +613,10 @@ func (c *cHandlers) DatabaseScanAbandoned(cmd *stoservertypes.DatabaseScanAbando
 		return err
 	}
 
-	logl.Info.Printf(
-		"%d/%d abandoned blob(s) with total size (not counting redundancy) %s scanned",
-		abandoned,
-		blobCount,
-		byteshuman.Humanize(totalSize))
+	logger.Info("scan completed",
+		"blobCount", blobCount,
+		"abandoned", abandoned,
+		"sizeNotIncludingRedundancy", byteshuman.Humanize(totalSize))
 
 	return nil
 }
@@ -715,8 +697,7 @@ func noReplicationPolicyPlacesNewDataToVolume(volID int, tx *bbolt.Tx) error {
 		policy := record.(*stotypes.ReplicationPolicy)
 
 		if slices.Contains(policy.DesiredVolumes, volID) {
-			return fmt.Errorf(
-				"replication policy '%s' sends new data to your volume",
+			return fmt.Errorf("replication policy '%s' sends new data to your volume",
 				policy.Name)
 		}
 

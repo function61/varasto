@@ -3,8 +3,8 @@ package stoserver
 import (
 	"testing"
 
-	"github.com/function61/gokit/assert"
-	"github.com/function61/gokit/cryptoutil"
+	"github.com/function61/gokit/crypto/cryptoutil"
+	"github.com/function61/gokit/testing/assert"
 )
 
 func TestMkWrappedKeypair(t *testing.T) {
@@ -28,8 +28,8 @@ K8BX/2/x4tBJR1w8YyKepbbwQtX3zVI7mw==
 -----END EC PRIVATE KEY-----`
 
 	cw, err := mkWrappedKeypair([]byte(certPem), []byte(keyPem))
-	assert.Assert(t, err == nil)
+	assert.Ok(t, err)
 
-	assert.EqualString(t, cryptoutil.Identity(cw.cert), "localhost")
-	assert.EqualString(t, cryptoutil.Issuer(cw.cert), "Event Horizon internal CA")
+	assert.Equal(t, cryptoutil.Identity(cw.cert), "localhost")
+	assert.Equal(t, cryptoutil.Issuer(cw.cert), "Event Horizon internal CA")
 }

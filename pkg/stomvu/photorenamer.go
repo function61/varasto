@@ -3,7 +3,6 @@ package stomvu
 import (
 	"regexp"
 
-	"github.com/function61/gokit/osutil"
 	"github.com/spf13/cobra"
 )
 
@@ -47,8 +46,8 @@ func photoEntrypoint() *cobra.Command {
 		Use:   "photo",
 		Short: "Organize photos & videos to '<year>-<month> - Unsorted' subdirectories",
 		Args:  cobra.NoArgs,
-		Run: func(cmd *cobra.Command, args []string) {
-			osutil.ExitIfError(runOrExplainPlan(PhotoOrVideoDateFromFilename, doIt))
+		RunE: func(_ *cobra.Command, _ []string) error {
+			return runOrExplainPlan(PhotoOrVideoDateFromFilename, doIt)
 		},
 	}
 

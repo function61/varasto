@@ -8,12 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"time"
 
-	"github.com/function61/gokit/logex"
 	"github.com/function61/varasto/pkg/blobstore"
 	"github.com/function61/varasto/pkg/stotypes"
 	"golang.org/x/oauth2"
@@ -29,14 +28,14 @@ const (
 
 type googledrive struct {
 	varastoDirectoryID string // ID of directory for storing Varasto blobs
-	logl               *logex.Leveled
+	log                *slog.Logger
 	srv                *drive.Service
 	reqThrottle        chan any
 }
 
 var _ blobstore.Driver = (*googledrive)(nil)
 
-func New(optsSerialized string, logger *log.Logger) (blobstore.Driver, error) {
+func New(optsSerialized string, logger *slog.Logger) (*googledrive, error) {
 	ctx := context.TODO()
 
 	opts, err := deserializeConfig(optsSerialized)
@@ -53,7 +52,7 @@ func New(optsSerialized string, logger *log.Logger) (blobstore.Driver, error) {
 
 	return &googledrive{
 		varastoDirectoryID: opts.VarastoDirectoryID,
-		logl:               logex.Levels(logger),
+		log:                logger,
 		srv:                gdrive,
 		// default quota seems to be "1 000 queries per 100 seconds per user", so that makes
 		// for ten a second
@@ -85,8 +84,7 @@ func (g *googledrive) RawStore(ctx context.Context, ref stotypes.BlobRef, conten
 	// allows >1 files with same filename in same directory
 	_, err := g.resolveFileIDByRef(ctx, ref)
 	if err == nil {
-		// would actually deserve WARN level error, but we don't have that log level
-		g.logl.Error.Printf("tried to store a blob that is already present: %s", ref.AsHex())
+		g.log.Warn("tried to store a blob that is already present", "ref", ref.AsHex())
 		return nil // file exists already, so it is technically a success
 	}
 	if err != os.ErrNotExist {
