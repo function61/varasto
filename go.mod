@@ -11,7 +11,7 @@ require (
 	github.com/felixge/httpsnoop v1.0.1
 	github.com/function61/eventkit v0.0.0-20251215072806-68c41e6afc0d
 	github.com/function61/gokit v0.0.0-20250704123853-66cf16f69a87
-	github.com/function61/ubackup v0.0.0-20251214211331-d61e69315188
+	github.com/function61/ubackup v0.0.0-20251220115615-dff58538448f
 	github.com/golang/groupcache v0.0.0-20210331224755-41bb18bfe9da
 	github.com/mattn/go-isatty v0.0.20
 	github.com/minio/sha256-simd v0.1.1
@@ -32,6 +32,7 @@ require (
 
 require (
 	cloud.google.com/go v0.99.0 // indirect
+	filippo.io/age v1.2.1 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.1.2 // indirect
 	github.com/dgrijalva/jwt-go v3.2.0+incompatible // indirect
@@ -50,12 +51,12 @@ require (
 	github.com/spf13/pflag v1.0.9 // indirect
 	github.com/vmihailenco/msgpack v4.0.1+incompatible // indirect
 	go.opencensus.io v0.23.0 // indirect
-	golang.org/x/crypto v0.0.0-20210817164053-32db794688a5 // indirect
+	golang.org/x/crypto v0.24.0 // indirect
 	golang.org/x/exp v0.0.0-20220303212507-bbda1eaf7a17 // indirect
-	golang.org/x/net v0.0.0-20210813160813-60bc85c4be6d // indirect
+	golang.org/x/net v0.26.0 // indirect
 	golang.org/x/sync v0.10.0 // indirect
 	golang.org/x/sys v0.29.0 // indirect
-	golang.org/x/text v0.3.7 // indirect
+	golang.org/x/text v0.16.0 // indirect
 	google.golang.org/appengine v1.6.7 // indirect
 	google.golang.org/genproto v0.0.0-20211208223120-3a66f561d7aa // indirect
 	google.golang.org/grpc v1.42.0 // indirect

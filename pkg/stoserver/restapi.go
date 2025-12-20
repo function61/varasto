@@ -1301,7 +1301,7 @@ func (h *handlers) DownloadUbackupStoredBackup(rctx *httpauth.RequestContext, w 
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, path.Base(id)))
 
-	if err := downloadBackup(r.Context(), id, w, *conf, h.loggerForSubcomponents.With("subsystem", "ubackup")); err != nil {
+	if err := downloadBackup(r.Context(), id, w, *conf); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
 }
@@ -1315,7 +1315,7 @@ func (h *handlers) GetUbackupStoredBackups(rctx *httpauth.RequestContext, w http
 		return nil
 	}
 
-	backups, err := listUbackupStoredBackups(r.Context(), conf.Storage, h.loggerForSubcomponents.With("subsystem", "ubackup"))
+	backups, err := listUbackupStoredBackups(r.Context(), conf.Storage)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return nil
