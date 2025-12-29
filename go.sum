@@ -124,8 +124,8 @@ github.com/felixge/httpsnoop v1.0.1 h1:lvB5Jl89CsZtGIWuTcDM1E/vkVs49/Ml7JJe07l8S
 github.com/felixge/httpsnoop v1.0.1/go.mod h1:m8KPJKqk1gH5J9DgRY2ASl2lWCfGKXixSwevea8zH2U=
 github.com/fsnotify/fsnotify v1.4.7/go.mod h1:jwhsz4b93w/PPRr/qN1Yymfu8t87LnFCMoQvtojpjFo=
 github.com/function61/eventhorizon v0.2.1-0.20200227140656-f89fe5d462ca/go.mod h1:SztwDAaqWnLPSFyVmV0zbBgRsvExr0GzrlOj9sWTC+Y=
-github.com/function61/eventkit v0.0.0-20251215072806-68c41e6afc0d h1:Riql3o0GQICwNpH+PxEvxQoYOt6S6RRBZT9Fgw60lV8=
-github.com/function61/eventkit v0.0.0-20251215072806-68c41e6afc0d/go.mod h1:6yVOSVy13y4hBJJCagqF4KX12sGn0S+2aSW/LJ37qJE=
+github.com/function61/eventkit v0.0.0-20251230121039-a15f1acc6b2e h1:FCmco7Q71QktNc065IaI3Sx/bR3xZc/I90+GpyravkI=
+github.com/function61/eventkit v0.0.0-20251230121039-a15f1acc6b2e/go.mod h1:6yVOSVy13y4hBJJCagqF4KX12sGn0S+2aSW/LJ37qJE=
 github.com/function61/gokit v0.0.0-20200226141201-fe205250686d/go.mod h1:jAkW2pwxa4N3qxEUDA3zDhfiJInBfF4BjsbkWAU13aU=
 github.com/function61/gokit v0.0.0-20210715140145-f3b952cb0d48/go.mod h1:nfJiV01CxBDMlVDv35jnAACc7vOBFGXlAZRILvTnD0E=
 github.com/function61/gokit v0.0.0-20250704123853-66cf16f69a87 h1:pdYdopAUpOOJD0GFZmhgSUeqIcYG/A/osGV0246P+QA=

@@ -2,7 +2,7 @@ import { WarningAlert } from 'f61ui/component/alerts';
 import { CollapsePanel } from 'f61ui/component/bootstrap';
 import { CommandInlineForm } from 'f61ui/component/CommandButton';
 import { Result } from 'f61ui/component/result';
-import { serverInfoUrl } from 'generated/frontend_uiroutes';
+import { serverInfoURL } from 'generated/frontend_uiroutes';
 import { ConfigSetGrafanaURL } from 'generated/stoserver/stoservertypes_commands';
 import { getConfig } from 'generated/stoserver/stoservertypes_endpoints';
 import { CfgGrafanaUrl, ConfigValue } from 'generated/stoserver/stoservertypes_types';
@@ -38,7 +38,7 @@ export default class MetricsPage extends React.Component<{}, MetricsPageState> {
 				title="Metrics"
 				breadcrumbs={[
 					{
-						url: serverInfoUrl(),
+						url: serverInfoURL(),
 						title: 'Settings',
 					},
 				]}>

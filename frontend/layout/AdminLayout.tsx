@@ -26,18 +26,18 @@ export class AdminLayout extends React.Component<AdminLayoutProps, {}> {
 		}
 
 		const settingsLinks: NavLink[] = [
-			mkLink('Health & server info', 'dashboard', r.serverInfoUrl()),
-			mkLink('Volumes & mounts', 'hdd', r.volumesUrl()),
-			mkLink('Subsystems', 'tasks', r.subsystemsUrl()),
-			mkLink('Scheduled jobs', 'time', r.scheduledJobsUrl()),
-			mkLink('Metadata backup', 'cloud-upload', r.metadataBackupUrl({ view: '' })),
-			mkLink('Users', 'user', r.usersUrl()),
-			mkLink('Metrics', 'stats', r.metricsUrl()),
-			mkLink('Logs', 'list-alt', r.logsUrl()),
-			mkLink('Servers', 'th-large', r.nodesUrl()),
-			mkLink('Replication policies', 'retweet', r.replicationPoliciesUrl()),
-			mkLink('Content metadata', 'book', r.contentMetadataUrl()),
-			mkLink('FUSE server & network folders', 'folder-open', r.fuseServerUrl()),
+			mkLink('Health & server info', 'dashboard', r.serverInfoURL()),
+			mkLink('Volumes & mounts', 'hdd', r.volumesURL()),
+			mkLink('Subsystems', 'tasks', r.subsystemsURL()),
+			mkLink('Scheduled jobs', 'time', r.scheduledJobsURL()),
+			mkLink('Metadata backup', 'cloud-upload', r.metadataBackupURL({ view: '' })),
+			mkLink('Users', 'user', r.usersURL()),
+			mkLink('Metrics', 'stats', r.metricsURL()),
+			mkLink('Logs', 'list-alt', r.logsURL()),
+			mkLink('Servers', 'th-large', r.nodesURL()),
+			mkLink('Replication policies', 'retweet', r.replicationPoliciesURL()),
+			mkLink('Content metadata', 'book', r.contentMetadataURL()),
+			mkLink('FUSE server & network folders', 'folder-open', r.fuseServerURL()),
 		];
 
 		return (
@@ -45,7 +45,7 @@ export class AdminLayout extends React.Component<AdminLayoutProps, {}> {
 				title={this.props.title}
 				breadcrumbs={[
 					{
-						url: r.serverInfoUrl(),
+						url: r.serverInfoURL(),
 						title: 'Admin',
 					},
 					...this.props.breadcrumbs,

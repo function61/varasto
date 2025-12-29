@@ -12,7 +12,7 @@ import { CommandLink } from 'f61ui/component/CommandButton';
 import { Dropdown } from 'f61ui/component/dropdown';
 import { Result } from 'f61ui/component/result';
 import { Timestamp } from 'f61ui/component/timestamp';
-import { fuseServerUrl } from 'generated/frontend_uiroutes';
+import { fuseServerURL } from 'generated/frontend_uiroutes';
 import { SubsystemStart, SubsystemStop } from 'generated/stoserver/stoservertypes_commands';
 import { getSubsystemStatuses } from 'generated/stoserver/stoservertypes_endpoints';
 import { DocRef, SubsystemStatus } from 'generated/stoserver/stoservertypes_types';
@@ -139,7 +139,7 @@ export default class ServerInfoPage extends React.Component<{}, ServerInfoPageSt
 						surface.
 					</li>
 					<li>
-						<a href={fuseServerUrl()}>Network folders</a> requires FUSE projector which
+						<a href={fuseServerURL()}>Network folders</a> requires FUSE projector which
 						is Linux-only. If you wish to run Varasto server on Windows, you can run
 						FUSE projector on a separate Linux server.{' '}
 						<DocLink doc={DocRef.DocsDataInterfacesNetworkFoldersIndexMd} />

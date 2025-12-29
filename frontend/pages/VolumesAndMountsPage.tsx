@@ -16,14 +16,14 @@ import { Timestamp } from 'f61ui/component/timestamp';
 import { dateRFC3339, plainDateToDateTime } from 'f61ui/types';
 import { unrecognizedValue } from 'f61ui/utils';
 import {
-	mountsUrl,
-	volumesIntegrityUrl,
-	volumesRelativeCapacitiesUrl,
-	volumesReplicationUrl,
-	volumesServiceUrl,
-	volumesSmartUrl,
-	volumesTopologyZonesUrl,
-	volumesUrl,
+	mountsURL,
+	volumesIntegrityURL,
+	volumesRelativeCapacitiesURL,
+	volumesReplicationURL,
+	volumesServiceURL,
+	volumesSmartURL,
+	volumesTopologyZonesURL,
+	volumesURL,
 } from 'generated/frontend_uiroutes';
 import {
 	VolumeChangeDescription,
@@ -234,35 +234,35 @@ export default class VolumesAndMountsPage extends React.Component<
 				<TabController
 					tabs={[
 						{
-							url: volumesUrl(),
+							url: volumesURL(),
 							title: 'Volumes',
 						},
 						{
-							url: mountsUrl(),
+							url: mountsURL(),
 							title: 'Mounts',
 						},
 						{
-							url: volumesTopologyZonesUrl(),
+							url: volumesTopologyZonesURL(),
 							title: 'Topology & zones',
 						},
 						{
-							url: volumesServiceUrl(),
+							url: volumesServiceURL(),
 							title: 'Service',
 						},
 						{
-							url: volumesSmartUrl(),
+							url: volumesSmartURL(),
 							title: 'SMART',
 						},
 						{
-							url: volumesIntegrityUrl(),
+							url: volumesIntegrityURL(),
 							title: 'Integrity',
 						},
 						{
-							url: volumesReplicationUrl(),
+							url: volumesReplicationURL(),
 							title: 'Replication status',
 						},
 						{
-							url: volumesRelativeCapacitiesUrl(),
+							url: volumesRelativeCapacitiesURL(),
 							title: 'Capacities',
 						},
 					]}>

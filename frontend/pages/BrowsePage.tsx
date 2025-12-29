@@ -20,7 +20,7 @@ import { Dropdown } from 'f61ui/component/dropdown';
 import { Result } from 'f61ui/component/result';
 import { Timestamp } from 'f61ui/component/timestamp';
 import { unrecognizedValue } from 'f61ui/utils';
-import { browseUrl, collectionUrl, serverInfoUrl } from 'generated/frontend_uiroutes';
+import { browseURL, collectionURL, serverInfoURL } from 'generated/frontend_uiroutes';
 import {
 	CollectionCreate,
 	CollectionMove,
@@ -97,7 +97,7 @@ export default class BrowsePage extends React.Component<BrowsePageProps, BrowseP
 			const dirx = dirAndMeta.Directory; // shorthand
 			return {
 				title: dirx.Name,
-				url: browseUrl({ dir: dirx.Id, view: this.props.view }),
+				url: browseURL({ dir: dirx.Id, view: this.props.view }),
 			};
 		});
 
@@ -157,13 +157,13 @@ export default class BrowsePage extends React.Component<BrowsePageProps, BrowseP
 							<TabController
 								tabs={[
 									{
-										url: browseUrl({
+										url: browseURL({
 											dir: this.props.directoryId,
 										}),
 										title: 'Metadata view',
 									},
 									{
-										url: browseUrl({
+										url: browseURL({
 											dir: this.props.directoryId,
 											view: 'folder',
 										}),
@@ -231,7 +231,7 @@ export default class BrowsePage extends React.Component<BrowsePageProps, BrowseP
 						{sensitivityAuthorize(coll.Sensitivity) ? (
 							<div>
 								<a
-									href={collectionUrl({
+									href={collectionURL({
 										id: coll.Id,
 									})}>
 									{coll.Name}
@@ -271,7 +271,7 @@ export default class BrowsePage extends React.Component<BrowsePageProps, BrowseP
 			const dirx = dirAndMeta.Directory;
 			const content = sensitivityAuthorize(dirx.Sensitivity) ? (
 				<div>
-					<a href={browseUrl({ dir: dirx.Id, view: this.props.view })}>{dirx.Name}</a>
+					<a href={browseURL({ dir: dirx.Id, view: this.props.view })}>{dirx.Name}</a>
 					{dirDescription(dirAndMeta) && (
 						<span className="margin-left">
 							<DefaultLabel>{dirDescription(dirAndMeta)}</DefaultLabel>
@@ -357,7 +357,7 @@ export default class BrowsePage extends React.Component<BrowsePageProps, BrowseP
 									<span className="margin-right">
 										<CommandButton
 											command={DirectoryCreate(dir.Id, {
-												redirect: (id) => browseUrl({ dir: id }),
+												redirect: (id) => browseURL({ dir: id }),
 											})}
 										/>
 									</span>
@@ -365,7 +365,7 @@ export default class BrowsePage extends React.Component<BrowsePageProps, BrowseP
 										<CommandButton
 											command={CollectionCreate(dir.Id, {
 												redirect: (id) =>
-													collectionUrl({
+													collectionURL({
 														id,
 													}),
 											})}
@@ -388,7 +388,7 @@ export default class BrowsePage extends React.Component<BrowsePageProps, BrowseP
 				return (
 					<Panel heading={dir.Name}>
 						<a
-							href={browseUrl({
+							href={browseURL({
 								dir: dir.Id,
 								view: this.props.view,
 							})}>
@@ -489,7 +489,7 @@ function mergeDirectoriesAndCollectionsSorted(output: DirectoryOutput): DirOrCol
 
 const mkSensitivityBadge = (sens: Sensitivity) => (
 	// link to the page where we can upgrade sensitivity
-	<a href={serverInfoUrl()}>
+	<a href={serverInfoURL()}>
 		<span className="badge margin-left">
 			<Glyphicon icon="lock" />
 			&nbsp;Level: {sensitivityLabel(sens)}

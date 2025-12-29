@@ -10,13 +10,13 @@ import { MonospaceContent } from 'f61ui/component/monospacecontent';
 import { Result } from 'f61ui/component/result';
 import { SecretReveal } from 'f61ui/component/secretreveal';
 import { Timestamp } from 'f61ui/component/timestamp';
-import { metadataBackupUrl } from 'generated/frontend_uiroutes';
+import { metadataBackupURL } from 'generated/frontend_uiroutes';
 import {
 	DatabaseBackup,
 	DatabaseBackupConfigure,
 } from 'generated/stoserver/stoservertypes_commands';
 import {
-	downloadUbackupStoredBackupUrl,
+	downloadUbackupStoredBackupURL,
 	getConfig,
 	getUbackupStoredBackups,
 } from 'generated/stoserver/stoservertypes_endpoints';
@@ -65,13 +65,13 @@ export default class MetadataBackupPage extends React.Component<
 				<TabController
 					tabs={[
 						{
-							url: metadataBackupUrl({
+							url: metadataBackupURL({
 								view: '',
 							}),
 							title: 'Metadata backup list',
 						},
 						{
-							url: metadataBackupUrl({
+							url: metadataBackupURL({
 								view: 'config',
 							}),
 							title: 'Metadata backup configuration',
@@ -203,7 +203,7 @@ export default class MetadataBackupPage extends React.Component<
 								<td>{bytesToHumanReadable(backup.Size)}</td>
 								<td>
 									<Dropdown>
-										<a href={downloadUbackupStoredBackupUrl(backup.ID)}>
+										<a href={downloadUbackupStoredBackupURL(backup.ID)}>
 											Download
 										</a>
 									</Dropdown>

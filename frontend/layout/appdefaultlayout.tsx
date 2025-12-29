@@ -5,10 +5,10 @@ import { NavLink } from 'f61ui/component/navigation';
 import { globalConfig } from 'f61ui/globalconfig';
 import { DefaultLayout } from 'f61ui/layout/defaultlayout';
 import {
-	browseUrl,
-	gettingStartedUrl,
-	searchUrl,
-	serverInfoUrl,
+	browseURL,
+	gettingStartedURL,
+	searchURL,
+	serverInfoURL,
 } from 'generated/frontend_uiroutes';
 import { RootFolderId } from 'generated/stoserver/stoservertypes_types';
 import { version } from 'generated/version';
@@ -36,10 +36,10 @@ export class AppDefaultLayout extends React.Component<AppDefaultLayoutProps, {}>
 		}
 
 		const navLinks: NavLink[] = [
-			mkLink('Browse', 'folder-open', browseUrl({ dir: RootFolderId })),
-			mkLink('Search', 'search', searchUrl({ q: '' })),
-			mkLink('Help', 'book', gettingStartedUrl({ section: 'welcome' })),
-			mkLink('Admin', 'cog', serverInfoUrl()),
+			mkLink('Browse', 'folder-open', browseURL({ dir: RootFolderId })),
+			mkLink('Search', 'search', searchURL({ q: '' })),
+			mkLink('Help', 'book', gettingStartedURL({ section: 'welcome' })),
+			mkLink('Admin', 'cog', serverInfoURL()),
 		];
 
 		const appName = 'Varasto';
@@ -56,7 +56,7 @@ export class AppDefaultLayout extends React.Component<AppDefaultLayoutProps, {}>
 						style={{ height: '40px' }}
 					/>
 				}
-				logoClickUrl={browseUrl({ dir: RootFolderId })}
+				logoClickUrl={browseURL({ dir: RootFolderId })}
 				breadcrumbs={this.props.breadcrumbs.concat({
 					title: this.props.titleElem || this.props.title,
 				})}

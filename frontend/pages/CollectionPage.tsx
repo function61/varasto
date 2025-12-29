@@ -26,14 +26,14 @@ import { Pager, PagerData } from 'f61ui/component/pager';
 import { Result } from 'f61ui/component/result';
 import { Timestamp } from 'f61ui/component/timestamp';
 import { relativeDateFormat, shouldAlwaysSucceed } from 'f61ui/utils';
-import { browseUrl, collectionUrl } from 'generated/frontend_uiroutes';
+import { browseURL, collectionURL } from 'generated/frontend_uiroutes';
 import {
 	CollectionDeleteFiles,
 	CollectionMoveFilesIntoAnotherCollection,
 	CollectionPullTmdbMetadata,
 } from 'generated/stoserver/stoservertypes_commands';
 import {
-	downloadFileUrl,
+	downloadFileURL,
 	getCollectiotAtRev,
 	getConfig,
 	getDirectory,
@@ -159,7 +159,7 @@ export default class CollectionPage extends React.Component<
 					<td>{changeset.Id === collOutput.ChangesetId ? '→' : ''}</td>
 					<td>
 						<a
-							href={collectionUrl({
+							href={collectionURL({
 								id: coll.Id,
 								rev: changeset.Id,
 								path: this.props.pathBase64,
@@ -406,7 +406,7 @@ export default class CollectionPage extends React.Component<
 		};
 
 		const fileToRow = (file: File2) => {
-			const dl = downloadFileUrl(coll.Id, collOutput.ChangesetId, file.Path);
+			const dl = downloadFileURL(coll.Id, collOutput.ChangesetId, file.Path);
 
 			return (
 				<tr key={file.Path}>
@@ -447,7 +447,7 @@ export default class CollectionPage extends React.Component<
 					</td>
 					<td>
 						<a
-							href={collectionUrl({
+							href={collectionURL({
 								id: this.props.id,
 								rev: this.props.rev,
 								path: stringToUTF8Base64(subDir),
@@ -521,13 +521,13 @@ export default class CollectionPage extends React.Component<
 		const coll = collOutput.CollectionWithMeta.Collection; // shorthand
 
 		const fileToThumbnail = (file: File2) => {
-			const dl = downloadFileUrl(coll.Id, collOutput.ChangesetId, file.Path);
+			const dl = downloadFileURL(coll.Id, collOutput.ChangesetId, file.Path);
 
 			const thumbPath = makeThumbPath(file.Sha256);
 
 			const thumbUrl =
 				collOutput.CollectionWithMeta.FilesInMeta.indexOf(thumbPath) !== -1
-					? downloadFileUrl(
+					? downloadFileURL(
 							coll.Id,
 							collOutput.CollectionWithMeta.FilesInMetaAt,
 							thumbPath,
@@ -557,7 +557,7 @@ export default class CollectionPage extends React.Component<
 			return (
 				<div className="thumbnail">
 					<a
-						href={collectionUrl({
+						href={collectionURL({
 							id: this.props.id,
 							rev: this.props.rev,
 							path: stringToUTF8Base64(subDir),
@@ -578,7 +578,7 @@ export default class CollectionPage extends React.Component<
 		);
 
 		const pagerPageUrlMaker = (idx: number) =>
-			collectionUrl({
+			collectionURL({
 				id: coll.Id,
 				rev: this.props.rev,
 				path: this.props.pathBase64,
@@ -634,14 +634,14 @@ export default class CollectionPage extends React.Component<
 
 			return {
 				title: dir.Name,
-				url: browseUrl({ dir: dir.Id }),
+				url: browseURL({ dir: dir.Id }),
 			};
 		};
 
 		const parentDirToBreadcrumb = (pd: string): Breadcrumb => {
 			return {
 				title: pd,
-				url: collectionUrl({
+				url: collectionURL({
 					id: this.props.id,
 					rev: this.props.rev,
 					path: stringToUTF8Base64(pd),
@@ -667,7 +667,7 @@ export default class CollectionPage extends React.Component<
 		if (areWeNavigatedToSubdir) {
 			breadcrumbs.push({
 				title: collName,
-				url: collectionUrl({
+				url: collectionURL({
 					id: this.props.id,
 					rev: this.props.rev,
 					view: viewTypeToString(this.props.view),
@@ -720,7 +720,7 @@ export default class CollectionPage extends React.Component<
 				aria-label="Next / previous"
 				style={{ marginBottom: '16px' }}>
 				{np.prev && (
-					<AnchorButton href={collectionUrl({ id: np.prev.Id })}>
+					<AnchorButton href={collectionURL({ id: np.prev.Id })}>
 						<Glyphicon icon="chevron-left" />
 						&nbsp;
 						{np.prev.Name}
@@ -730,7 +730,7 @@ export default class CollectionPage extends React.Component<
 					{collOutput.CollectionWithMeta.Collection.Name}
 				</span>
 				{np.next && (
-					<AnchorButton href={collectionUrl({ id: np.next.Id })}>
+					<AnchorButton href={collectionURL({ id: np.next.Id })}>
 						{np.next.Name}
 						&nbsp;
 						<Glyphicon icon="chevron-right" />
@@ -748,7 +748,7 @@ export default class CollectionPage extends React.Component<
 			<div className="btn-group" role="group" aria-label="View type">
 				<a
 					className={pickClass(currentlyInThumbView)}
-					href={collectionUrl({
+					href={collectionURL({
 						id: this.props.id,
 						rev: this.props.rev,
 						path: this.props.pathBase64,
@@ -758,7 +758,7 @@ export default class CollectionPage extends React.Component<
 				</a>
 				<a
 					className={pickClass(!currentlyInThumbView)}
-					href={collectionUrl({
+					href={collectionURL({
 						id: this.props.id,
 						rev: this.props.rev,
 						path: this.props.pathBase64,

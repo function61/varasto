@@ -14,7 +14,7 @@ import { Dropdown } from 'f61ui/component/dropdown';
 import { ProgressBar } from 'f61ui/component/progressbar';
 import { Timestamp } from 'f61ui/component/timestamp';
 import { formatDistance2, unrecognizedValue } from 'f61ui/utils';
-import { volumesIntegrityJobUrl } from 'generated/frontend_uiroutes';
+import { volumesIntegrityJobURL } from 'generated/frontend_uiroutes';
 import {
 	IntegrityverificationjobClearProblems,
 	IntegrityverificationjobResume,
@@ -195,7 +195,7 @@ export default class IntegrityVerificationJobsView extends React.Component<
 				</td>
 				<td style={{ width: '25%' }}>
 					<a
-						href={volumesIntegrityJobUrl({ id: job.Id })}
+						href={volumesIntegrityJobURL({ id: job.Id })}
 						style={isLatestJob && job.Overdue ? { opacity: 0.4 } : undefined}>
 						{jobStatus(job)}
 					</a>{' '}

@@ -1,7 +1,7 @@
 import { Sensitivity } from 'component/sensitivity';
 import { Glyphicon, Panel, tableClassStripedHover } from 'f61ui/component/bootstrap';
 import { Result } from 'f61ui/component/result';
-import { browseUrl, collectionUrl, searchUrl } from 'generated/frontend_uiroutes';
+import { browseURL, collectionURL, searchURL } from 'generated/frontend_uiroutes';
 import { search } from 'generated/stoserver/stoservertypes_endpoints';
 import { SearchResult } from 'generated/stoserver/stoservertypes_types';
 import { AppDefaultLayout } from 'layout/appdefaultlayout';
@@ -60,7 +60,7 @@ export default class SearchPage extends React.Component<SearchPageProps, SearchP
 
 		return (
 			<div>
-				<form action={searchUrl({ q: '' })} method="get">
+				<form action={searchURL({ q: '' })} method="get">
 					<div className="input-group">
 						<input
 							className="form-control"
@@ -93,7 +93,7 @@ export default class SearchPage extends React.Component<SearchPageProps, SearchP
 									return [
 										`coll-${result.Collection.Id}`,
 										<Glyphicon icon="duplicate" />,
-										<a href={collectionUrl({ id: result.Collection.Id })}>
+										<a href={collectionURL({ id: result.Collection.Id })}>
 											{result.Collection.Name}
 										</a>,
 									];
@@ -103,7 +103,7 @@ export default class SearchPage extends React.Component<SearchPageProps, SearchP
 										`dir-${result.Directory.Directory.Directory.Id}`,
 										<Glyphicon icon="folder-open" />,
 										<a
-											href={browseUrl({
+											href={browseURL({
 												dir: result.Directory.Directory.Directory.Id,
 											})}>
 											{result.Directory.Directory.Directory.Name}

@@ -8,7 +8,7 @@ import { shouldAlwaysSucceed, unrecognizedValue } from 'f61ui/utils';
 import {
 	commitChangeset,
 	generateIds,
-	uploadFileUrl,
+	uploadFileURL,
 } from 'generated/stoserver/stoservertypes_endpoints';
 import {
 	File as File2, // conflicts with HTML's "File" interface
@@ -156,7 +156,7 @@ export class FileUploadArea extends React.Component<FileUploadAreaProps, FileUpl
 			this.props.pathForUploadedFiles.length > 0 ? this.props.pathForUploadedFiles + '/' : '';
 		const fileBasename = file.name; // spec says: "without path information"
 
-		const uploadEndpoint = makeQueryParams(uploadFileUrl(this.props.collectionId), {
+		const uploadEndpoint = makeQueryParams(uploadFileURL(this.props.collectionId), {
 			mtime: file.lastModified.toString(),
 			filename: pathPrefix + fileBasename,
 		});

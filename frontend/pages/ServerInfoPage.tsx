@@ -21,15 +21,15 @@ import { Result } from 'f61ui/component/result';
 import { Timestamp } from 'f61ui/component/timestamp';
 import { unrecognizedValue } from 'f61ui/utils';
 import {
-	mountsUrl,
-	nodesUrl,
-	replicationPoliciesUrl,
-	scheduledJobsUrl,
-	subsystemsUrl,
-	volumesIntegrityUrl,
-	volumesReplicationUrl,
-	volumesSmartUrl,
-	volumesUrl,
+	mountsURL,
+	nodesURL,
+	replicationPoliciesURL,
+	scheduledJobsURL,
+	subsystemsURL,
+	volumesIntegrityURL,
+	volumesReplicationURL,
+	volumesSmartURL,
+	volumesURL,
 } from 'generated/frontend_uiroutes';
 import { NodeCheckForUpdates } from 'generated/stoserver/stoservertypes_commands';
 import { getHealth, getServerInfo } from 'generated/stoserver/stoservertypes_endpoints';
@@ -253,23 +253,23 @@ function healthStatusToIcon(health: HealthStatus): JSX.Element {
 function healthKindToLink(kind: HealthKind): string {
 	switch (kind) {
 		case HealthKind.VolumeReplication:
-			return volumesReplicationUrl();
+			return volumesReplicationURL();
 		case HealthKind.Smart:
-			return volumesSmartUrl();
+			return volumesSmartURL();
 		case HealthKind.Volume:
-			return volumesUrl();
+			return volumesURL();
 		case HealthKind.Mount:
-			return mountsUrl();
+			return mountsURL();
 		case HealthKind.TlsCertificate:
-			return nodesUrl();
+			return nodesURL();
 		case HealthKind.ReplicationPolicies:
-			return replicationPoliciesUrl();
+			return replicationPoliciesURL();
 		case HealthKind.ScheduledJobs:
-			return scheduledJobsUrl();
+			return scheduledJobsURL();
 		case HealthKind.VolumeIntegrity:
-			return volumesIntegrityUrl();
+			return volumesIntegrityURL();
 		case HealthKind.Subsystems:
-			return subsystemsUrl();
+			return subsystemsURL();
 		case HealthKind.SoftwareUpdates:
 			return DocUrlLatest(DocRef.DocsInstallUpdateIndexMd);
 		default:

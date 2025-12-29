@@ -9,7 +9,7 @@ require (
 	github.com/disintegration/imageorient v0.0.0-20180920195336-8147d86e83ec
 	github.com/djherbis/times v1.1.0
 	github.com/felixge/httpsnoop v1.0.1
-	github.com/function61/eventkit v0.0.0-20251215072806-68c41e6afc0d
+	github.com/function61/eventkit v0.0.0-20251230121039-a15f1acc6b2e
 	github.com/function61/gokit v0.0.0-20250704123853-66cf16f69a87
 	github.com/function61/ubackup v0.0.0-20251220115615-dff58538448f
 	github.com/golang/groupcache v0.0.0-20210331224755-41bb18bfe9da

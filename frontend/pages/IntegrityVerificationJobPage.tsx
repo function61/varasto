@@ -2,7 +2,7 @@ import { DangerAlert } from 'f61ui/component/alerts';
 import { Panel, tableClassStripedHover } from 'f61ui/component/bootstrap';
 import { CommandButton } from 'f61ui/component/CommandButton';
 import { Result } from 'f61ui/component/result';
-import { volumesIntegrityUrl } from 'generated/frontend_uiroutes';
+import { volumesIntegrityURL } from 'generated/frontend_uiroutes';
 import { IntegrityverificationjobReverify } from 'generated/stoserver/stoservertypes_commands';
 import { getIntegrityVerificationJobs } from 'generated/stoserver/stoservertypes_endpoints';
 import { IntegrityVerificationJob } from 'generated/stoserver/stoservertypes_types';
@@ -44,7 +44,7 @@ export default class IntegrityVerificationJobPage extends React.Component<
 		return (
 			<AdminLayout
 				title="Integrity verification job"
-				breadcrumbs={[{ url: volumesIntegrityUrl(), title: 'Integrity verification' }]}>
+				breadcrumbs={[{ url: volumesIntegrityURL(), title: 'Integrity verification' }]}>
 				<Panel heading="Integrity verification issues">
 					{loadingOrError || (jobs && this.renderJob(jobs))}
 				</Panel>

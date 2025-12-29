@@ -1,10 +1,10 @@
 import { CollectionTagView } from 'component/tags';
 import { DefaultLabel, Panel } from 'f61ui/component/bootstrap';
 import { globalConfig } from 'f61ui/globalconfig';
-import { collectionUrl } from 'generated/frontend_uiroutes';
+import { collectionURL } from 'generated/frontend_uiroutes';
 import {
-	downloadFileUrl,
-	igdbIntegrationRedirUrl,
+	downloadFileURL,
+	igdbIntegrationRedirURL,
 } from 'generated/stoserver/stoservertypes_endpoints';
 import {
 	BannerPath,
@@ -87,7 +87,7 @@ export class MetadataPanel extends React.Component<MetadataPanelProps, {}> {
 
 		const bannerSrc =
 			collWithMeta.FilesInMeta.indexOf(BannerPath) !== -1
-				? downloadFileUrl(coll.Id, collWithMeta.FilesInMetaAt, BannerPath)
+				? downloadFileURL(coll.Id, collWithMeta.FilesInMetaAt, BannerPath)
 				: imageNotAvailable();
 
 		const title = metadata[MetadataTitle] || '';
@@ -96,7 +96,7 @@ export class MetadataPanel extends React.Component<MetadataPanelProps, {}> {
 
 		const bannerMaybeLink = this.props.imageLinksToCollection ? (
 			<a
-				href={collectionUrl({
+				href={collectionURL({
 					id: coll.Id,
 				})}>
 				{banner}
@@ -144,7 +144,7 @@ export class MetadataPanel extends React.Component<MetadataPanelProps, {}> {
 				'IGDB',
 				'{key}',
 				metadata[MetadataIgdbGameId] &&
-					igdbIntegrationRedirUrl(metadata[MetadataIgdbGameId]),
+					igdbIntegrationRedirURL(metadata[MetadataIgdbGameId]),
 			],
 			[
 				'Steam store',

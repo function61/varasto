@@ -31,10 +31,10 @@ export default class RootRedirectPage extends React.Component<{}, RootRedirectPa
 		this.state.setupCheck.load(async () => {
 			if ((await getKeyEncryptionKeys()).length > 0) {
 				// Varasto has been set up
-				navigateTo(r.browseUrl({ dir: RootFolderId }));
+				navigateTo(r.browseURL({ dir: RootFolderId }));
 			} else {
 				// Varasto not set up
-				navigateTo(r.gettingStartedUrl({ section: 'welcome' }));
+				navigateTo(r.gettingStartedURL({ section: 'welcome' }));
 			}
 		});
 	}

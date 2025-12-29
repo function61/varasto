@@ -4,13 +4,13 @@ import { DefaultLabel, Glyphicon, Panel } from 'f61ui/component/bootstrap';
 import { Info } from 'f61ui/component/info';
 import { unrecognizedValue } from 'f61ui/utils';
 import {
-	browseUrl,
-	downloadClientAppUrl,
-	gettingStartedUrl,
-	mountsUrl,
-	replicationPoliciesUrl,
-	usersUrl,
-	volumesUrl,
+	browseURL,
+	downloadClientAppURL,
+	gettingStartedURL,
+	mountsURL,
+	replicationPoliciesURL,
+	usersURL,
+	volumesURL,
 } from 'generated/frontend_uiroutes';
 import {
 	CollectionCreate,
@@ -219,7 +219,7 @@ export default class GettingStartedPage extends React.Component<
 	}
 
 	private setUpEncryption(currSection: section): React.ReactNode {
-		const kekCreateUrl = usersUrl();
+		const kekCreateUrl = usersURL();
 
 		const iDontCareAboutKek = 'I don´t know or care what this key is';
 
@@ -345,7 +345,7 @@ export default class GettingStartedPage extends React.Component<
 
 				<p>
 					Go to{' '}
-					<a href={volumesUrl()} target="_blank">
+					<a href={volumesURL()} target="_blank">
 						volumes
 					</a>{' '}
 					to see your first volume. If you want to create additional volumes, use{' '}
@@ -383,7 +383,7 @@ export default class GettingStartedPage extends React.Component<
 
 				<p>
 					Go to{' '}
-					<a href={mountsUrl()} target="_blank">
+					<a href={mountsURL()} target="_blank">
 						Mounts
 					</a>
 					. From there choose:
@@ -450,7 +450,7 @@ export default class GettingStartedPage extends React.Component<
 
 				<p>
 					Go to{' '}
-					<a href={replicationPoliciesUrl()} target="_blank">
+					<a href={replicationPoliciesURL()} target="_blank">
 						replication policies
 					</a>{' '}
 					to see your default replication policy.
@@ -474,7 +474,7 @@ export default class GettingStartedPage extends React.Component<
 			<div>
 				<p>
 					Go to{' '}
-					<a href={browseUrl({ dir: RootFolderId })} target="_blank">
+					<a href={browseURL({ dir: RootFolderId })} target="_blank">
 						browse
 					</a>{' '}
 					and click <SmallWell>{CollectionCreate('').title}</SmallWell>.
@@ -512,7 +512,7 @@ export default class GettingStartedPage extends React.Component<
 			<div>
 				<WarningAlert>
 					NOTE: Remember to install client app first:{' '}
-					<a href={downloadClientAppUrl()} target="_blank">
+					<a href={downloadClientAppURL()} target="_blank">
 						links &amp; instructions
 					</a>
 				</WarningAlert>
@@ -601,7 +601,7 @@ export default class GettingStartedPage extends React.Component<
 			return null;
 		}
 
-		return gettingStartedUrl({ section: nextSection });
+		return gettingStartedURL({ section: nextSection });
 	}
 
 	private nextSection(currSection: section): section | null {
