@@ -24,6 +24,8 @@ func Open(dbLocation string) (*bbolt.DB, error) {
 func Bootstrap(db *bbolt.DB, logger *slog.Logger) error {
 	bootstrapTimestamp := time.Now()
 
+	logger.Info("first-run of Varasto server; bootstrapping database!")
+
 	tx, err := db.Begin(true)
 	if err != nil {
 		return err
@@ -65,7 +67,7 @@ func Bootstrap(db *bbolt.DB, logger *slog.Logger) error {
 	}
 
 	newNode := &stotypes.Node{
-		ID:           stoutils.NewNodeID(),
+		ID:           stoutils.NodeID.New(),
 		Addr:         "https://" + hostname,
 		Name:         "Primary",
 		TLSCert:      string(certPem),
@@ -74,7 +76,7 @@ func Bootstrap(db *bbolt.DB, logger *slog.Logger) error {
 
 	logger.Info("generated nodeId", "id", newNode.ID)
 
-	systemAuthToken := stoutils.NewAPIKeySecret()
+	systemAuthToken := stoutils.APIKeySecret.New()
 
 	rootDir := stotypes.NewDirectory(
 		"root",
@@ -88,7 +90,7 @@ func Bootstrap(db *bbolt.DB, logger *slog.Logger) error {
 		DirectoryRepository.Update(rootDir, tx),
 		VolumeRepository.Update(&stotypes.Volume{
 			ID:         1,
-			UUID:       stoutils.NewVolumeUUID(),
+			UUID:       stoutils.VolumeUUID.New(),
 			Label:      "Default volume",
 			Technology: string(stoservertypes.VolumeTechnologyDiskHdd),
 			Quota:      1 * 1024 * 1024 * 1024,
@@ -101,7 +103,7 @@ func Bootstrap(db *bbolt.DB, logger *slog.Logger) error {
 			MinZones:       1,
 		}, tx),
 		ClientRepository.Update(&stotypes.Client{
-			ID:        stoutils.NewClientID(),
+			ID:        stoutils.ClientID.New(),
 			Created:   bootstrapTimestamp,
 			Name:      "System",
 			AuthToken: systemAuthToken,

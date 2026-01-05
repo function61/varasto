@@ -102,7 +102,7 @@ func (c *cHandlers) CollectionMoveFilesIntoAnotherCollection(cmd *stoservertypes
 		}
 
 		srcChangeset := stotypes.NewChangeset(
-			stoutils.NewCollectionChangesetID(),
+			stoutils.CollectionChangesetID.New(),
 			collSrc.Head,
 			ctx.Meta.Timestamp,
 			nil,
@@ -111,7 +111,7 @@ func (c *cHandlers) CollectionMoveFilesIntoAnotherCollection(cmd *stoservertypes
 
 		// duplicate filenames are asserted by appendAndValidateChangeset()
 		dstChangeset := stotypes.NewChangeset(
-			stoutils.NewCollectionChangesetID(),
+			stoutils.CollectionChangesetID.New(),
 			collDst.Head,
 			ctx.Meta.Timestamp,
 			createToDestination,
@@ -174,7 +174,7 @@ func (c *cHandlers) CollectionDeleteFiles(cmd *stoservertypes.CollectionDeleteFi
 		}
 
 		changeset := stotypes.NewChangeset(
-			stoutils.NewCollectionChangesetID(),
+			stoutils.CollectionChangesetID.New(),
 			coll.Head,
 			ctx.Meta.Timestamp,
 			nil,

@@ -236,7 +236,7 @@ func collectionThumbnailsOneBatch(ctx context.Context, collectionID string, move
 	}
 
 	changeset := stotypes.NewChangeset(
-		stoutils.NewCollectionChangesetID(),
+		stoutils.CollectionChangesetID.New(),
 		coll.Head,
 		time.Now(),
 		createdFiles,

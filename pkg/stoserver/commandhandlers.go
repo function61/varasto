@@ -57,7 +57,7 @@ func (c *cHandlers) VolumeCreate(cmd *stoservertypes.VolumeCreate, ctx *command.
 
 		return stodb.VolumeRepository.Update(&stotypes.Volume{
 			ID:         maxVolID + 1,
-			UUID:       stoutils.NewVolumeUUID(),
+			UUID:       stoutils.VolumeUUID.New(),
 			Label:      cmd.Name,
 			Technology: string(stoservertypes.VolumeTechnologyDiskHdd),
 			Quota:      mebibytesToBytes(cmd.Quota),
@@ -310,7 +310,7 @@ func (c *cHandlers) mountVolume(
 		}
 
 		mountSpec := &stotypes.VolumeMount{
-			ID:         stoutils.NewVolumeMountID(),
+			ID:         stoutils.VolumeMountID.New(),
 			Volume:     vol.ID,
 			Node:       c.conf.SelfNodeID,
 			Driver:     driverKind,
@@ -405,7 +405,7 @@ func (c *cHandlers) VolumeMigrateData(cmd *stoservertypes.VolumeMigrateData, ctx
 }
 
 func (c *cHandlers) VolumeVerifyIntegrity(cmd *stoservertypes.VolumeVerifyIntegrity, ctx *command.Ctx) error {
-	jobID := stoutils.NewIntegrityVerificationJobID()
+	jobID := stoutils.IntegrityVerificationJobID.New()
 
 	sampleSpecification, err := func() (*string, error) {
 		if samplingSpec := cmd.Sampling; samplingSpec != "" {
@@ -448,7 +448,7 @@ func (c *cHandlers) DirectoryCreate(cmd *stoservertypes.DirectoryCreate, ctx *co
 		}
 
 		dir := stotypes.NewDirectory(
-			stoutils.NewDirectoryID(),
+			stoutils.DirectoryID.New(),
 			cmd.Parent,
 			cmd.Name,
 			string(stoservertypes.DirectoryTypeGeneric))
@@ -663,13 +663,13 @@ func createCollection(
 
 	// pack encryption key in an envelope protected with public key crypto,
 	// so Varasto can store data without being able to access it itself
-	dekEnvelopes, err := keyStore.EncryptDEK(stoutils.NewEncryptionKeyID(), dek[:], kekPubKeyFingerprints)
+	dekEnvelopes, err := keyStore.EncryptDEK(stoutils.EncryptionKeyID.New(), dek[:], kekPubKeyFingerprints)
 	if err != nil {
 		return nil, err
 	}
 
 	collection := &stotypes.Collection{
-		ID:                stoutils.NewCollectionID(),
+		ID:                stoutils.CollectionID.New(),
 		Created:           time.Now(),
 		Directory:         parentDir.ID,
 		Name:              name,
@@ -863,10 +863,10 @@ func (c *cHandlers) CollectionDelete(cmd *stoservertypes.CollectionDelete, ctx *
 func (c *cHandlers) ApikeyCreate(cmd *stoservertypes.ApikeyCreate, ctx *command.Ctx) error {
 	return c.confreload(c.db.Update(func(tx *bbolt.Tx) error {
 		return stodb.ClientRepository.Update(&stotypes.Client{
-			ID:        stoutils.NewClientID(),
+			ID:        stoutils.ClientID.New(),
 			Created:   ctx.Meta.Timestamp,
 			Name:      cmd.Name,
-			AuthToken: stoutils.NewAPIKeySecret(),
+			AuthToken: stoutils.APIKeySecret.New(),
 		}, tx)
 	}))
 }

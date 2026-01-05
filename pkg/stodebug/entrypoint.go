@@ -38,9 +38,9 @@ func Entrypoint() *cobra.Command {
 		Args:  cobra.NoArgs,
 		Run: func(cmd *cobra.Command, args []string) {
 			for _, id := range []string{ // for each size class
-				stoutils.NewCollectionChangesetID(), // short
-				stoutils.NewCollectionID(),          // long
-				stoutils.NewAPIKeySecret(),          // crypto long
+				stoutils.CollectionChangesetID.New(), // short
+				stoutils.CollectionID.New(),          // long
+				stoutils.APIKeySecret.New(),          // crypto long
 			} {
 				fmt.Println(id)
 			}

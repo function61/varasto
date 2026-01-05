@@ -334,7 +334,7 @@ func (c *cHandlers) ReplicationpolicyCreate(cmd *stoservertypes.Replicationpolic
 		}
 
 		return stodb.ReplicationPolicyRepository.Update(&stotypes.ReplicationPolicy{
-			ID:             stoutils.NewReplicationPolicyID(),
+			ID:             stoutils.ReplicationPolicyID.New(),
 			Name:           cmd.Name,
 			DesiredVolumes: []int{},
 			MinZones:       cmd.MinZones,

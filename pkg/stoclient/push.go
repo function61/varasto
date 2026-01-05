@@ -136,7 +136,7 @@ func computeChangeset(ctx context.Context, wd *workdirLocation, bdl BlobDiscover
 	sort.Strings(deleted)
 
 	ch := stotypes.NewChangeset(
-		stoutils.NewCollectionChangesetID(),
+		stoutils.CollectionChangesetID.New(),
 		wd.manifest.ChangesetID, // parent
 		time.Now(),
 		created,
@@ -340,7 +340,7 @@ func pushOne(ctx context.Context, collectionID string, path string) error {
 	}
 
 	changeset := stotypes.NewChangeset(
-		stoutils.NewCollectionChangesetID(),
+		stoutils.CollectionChangesetID.New(),
 		coll.Head,
 		time.Now(),
 		[]stotypes.File{*file},

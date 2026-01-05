@@ -1546,7 +1546,7 @@ func (h *handlers) GetReconcilableItems(rctx *httpauth.RequestContext, w http.Re
 
 func (h *handlers) GenerateIds(rctx *httpauth.RequestContext, w http.ResponseWriter, r *http.Request) *stoservertypes.GeneratedIds {
 	return &stoservertypes.GeneratedIds{
-		Changeset: stoutils.NewCollectionChangesetID(),
+		Changeset: stoutils.CollectionChangesetID.New(),
 	}
 }
 

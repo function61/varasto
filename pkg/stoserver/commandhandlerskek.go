@@ -36,7 +36,7 @@ func (c *cHandlers) KekGenerateOrImport(cmd *stoservertypes.KekGenerateOrImport,
 	}
 
 	kek := stotypes.KeyEncryptionKey{
-		ID:          stoutils.NewKeyEncryptionKeyID(),
+		ID:          stoutils.KeyEncryptionKeyID.New(),
 		Kind:        "rsa",
 		Bits:        privateKey.Size() * 8,
 		Created:     ctx.Meta.Timestamp,

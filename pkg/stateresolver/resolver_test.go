@@ -56,7 +56,7 @@ c.txt (size 33)
 
 func pushChangeset(coll stotypes.Collection, parentID string, mutations ...chMutFn) stotypes.Collection {
 	changeset := stotypes.NewChangeset(
-		stoutils.NewCollectionChangesetID(),
+		stoutils.CollectionChangesetID.New(),
 		parentID,
 		time.Now(),
 		nil,

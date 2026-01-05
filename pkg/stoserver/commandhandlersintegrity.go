@@ -35,7 +35,7 @@ func (c *cHandlers) IntegrityverificationjobResume(cmd *stoservertypes.Integrity
 				return fmt.Errorf("sampling specification %q is already the final batch", *previousJob.SampleSpecification)
 			}
 
-			nextJobID = stoutils.NewIntegrityVerificationJobID()
+			nextJobID = stoutils.IntegrityVerificationJobID.New()
 			return stodb.IntegrityVerificationJobRepository.Update(&stotypes.IntegrityVerificationJob{
 				ID:                  nextJobID,
 				Started:             ctx.Meta.Timestamp,
