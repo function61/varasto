@@ -1,10 +1,12 @@
+import ExclamationCircleFill from 'bootstrap-icons/icons/exclamation-circle-fill.svg';
+import PencilFill from 'bootstrap-icons/icons/pencil-fill.svg';
 import { volumeAutocomplete } from 'component/autocompletes';
 import { DocLink, DocUrlLatest } from 'component/doclink';
 import { thousandSeparate } from 'component/numberformatter';
 import { RefreshButton } from 'component/refreshbutton';
 import { TabController } from 'component/tabcontroller';
 import { reloadCurrentPage } from 'f61ui/browserutils';
-import { CollapsePanel, Glyphicon, Panel, tableClassStripedHover } from 'f61ui/component/bootstrap';
+import { CollapsePanel, Panel, tableClassStripedHover } from 'f61ui/component/bootstrap';
 import { bytesToHumanReadable } from 'f61ui/component/bytesformatter';
 import { CommandIcon, CommandLink } from 'f61ui/component/CommandButton';
 import { Dropdown } from 'f61ui/component/dropdown';
@@ -125,8 +127,8 @@ export default class VolumesAndMountsPage extends React.Component<
 
 	render() {
 		const volumesHeading = () => (
-			<div>
-				Volumes &nbsp;
+			<div className="d-flex align-items-center gap-2">
+				<span>Volumes</span>
 				<Dropdown>
 					<CommandLink command={VolumeCreate()} />
 				</Dropdown>
@@ -397,7 +399,11 @@ export default class VolumesAndMountsPage extends React.Component<
 						&nbsp;
 						{obj.Description}
 						&nbsp;
-						{obj.Notes && <Glyphicon icon="pencil" title={obj.Notes} />}
+						{obj.Notes && (
+							<span title={obj.Notes}>
+								<PencilFill />
+							</span>
+						)}
 					</td>
 					<td>{blobCount(obj)}</td>
 					<td>{free(obj)}</td>
@@ -752,7 +758,9 @@ export default class VolumesAndMountsPage extends React.Component<
 								<td>{volume.Label}</td>
 								<td>
 									{status.Error ? (
-										<Glyphicon icon="exclamation-sign" title={status.Error} />
+										<span title={status.Error}>
+											<ExclamationCircleFill />
+										</span>
 									) : null}
 								</td>
 								<td>

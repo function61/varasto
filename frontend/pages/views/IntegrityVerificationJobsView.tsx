@@ -1,9 +1,10 @@
+import CardList from 'bootstrap-icons/icons/card-list.svg';
+import Search from 'bootstrap-icons/icons/search.svg';
 import { thousandSeparate } from 'component/numberformatter';
 import { RefreshButton } from 'component/refreshbutton';
 import {
 	DangerLabel,
 	DefaultLabel,
-	Glyphicon,
 	SuccessLabel,
 	tableClassStripedHover,
 	WarningLabel,
@@ -224,16 +225,21 @@ export default class IntegrityVerificationJobsView extends React.Component<
 					{`Scanned ${bytesToHumanReadable(job.BytesScanned)}`}
 				</td>
 				<td title={'Error count: ' + thousandSeparate(job.ErrorsFound)}>
-					<Glyphicon icon="list-alt" title={JSON.stringify(job.Issues)} />
+					<span title={JSON.stringify(job.Issues)}>
+						<CardList />
+					</span>
 					&nbsp;
 					{isLatestJob && (
-						<Glyphicon
-							icon="search"
+						<button
+							type="button"
+							className="btn btn-link p-0"
 							title="View historical jobs"
-							click={() => {
+							aria-label="View historical jobs"
+							onClick={() => {
 								this.toggleHistoricalJobs(vol.Uuid);
-							}}
-						/>
+							}}>
+							<Search />
+						</button>
 					)}
 				</td>
 				<td>

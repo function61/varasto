@@ -1,4 +1,5 @@
-import { Glyphicon } from 'f61ui/component/bootstrap';
+import StarFill from 'bootstrap-icons/icons/star-fill.svg';
+import Star from 'bootstrap-icons/icons/star.svg';
 import { CommandExecutor } from 'f61ui/component/commandpagelet';
 import { Result } from 'f61ui/component/result';
 import { CollectionRate } from 'generated/stoserver/stoservertypes_commands';
@@ -64,7 +65,7 @@ export class RatingEditor extends React.Component<RatingEditorProps, RatingEdito
 				onMouseOut={() => {
 					this.setState({ hovered: undefined });
 				}}>
-				<Glyphicon icon={lit ? 'star' : 'star-empty'} />
+				{lit ? <StarFill /> : <Star />}
 			</span>
 		);
 	}
@@ -93,9 +94,7 @@ export class RatingViewer extends React.Component<RatingViewerProps, {}> {
 		const lit = rating >= n;
 
 		return (
-			<span style={{ color: lit ? 'gold' : '#c0c0c0' }}>
-				<Glyphicon icon={lit ? 'star' : 'star-empty'} />
-			</span>
+			<span style={{ color: lit ? 'gold' : '#c0c0c0' }}>{lit ? <StarFill /> : <Star />}</span>
 		);
 	}
 }

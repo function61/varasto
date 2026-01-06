@@ -1,5 +1,8 @@
+import BookHalf from 'bootstrap-icons/icons/book-half.svg';
+import Download from 'bootstrap-icons/icons/download.svg';
+import House from 'bootstrap-icons/icons/house.svg';
 import { getCurrentLocation } from 'f61ui/browserutils';
-import { GlyphiconIcon, Panel } from 'f61ui/component/bootstrap';
+import { Panel } from 'f61ui/component/bootstrap';
 import { Breadcrumb } from 'f61ui/component/breadcrumbtrail';
 import { NavLink, renderNavLink } from 'f61ui/component/navigation';
 import * as r from 'generated/frontend_uiroutes';
@@ -16,19 +19,19 @@ export class HelpLayout extends React.Component<HelpLayoutProps, {}> {
 	render() {
 		const currLoc = getCurrentLocation();
 
-		function mkLink(title: string, icon: GlyphiconIcon, url: string): NavLink {
+		function mkLink(title: string, icon: React.ReactNode, url: string): NavLink {
 			return {
 				title,
-				glyphicon: icon,
+				icon,
 				url,
 				active: url === currLoc,
 			};
 		}
 
 		const helpDocs: NavLink[] = [
-			mkLink('Getting started', 'home', r.gettingStartedURL({ section: 'welcome' })),
-			mkLink('Download client app', 'download-alt', r.downloadClientAppURL()),
-			mkLink('Documentation site', 'book', 'https://function61.com/varasto/docs/'),
+			mkLink('Getting started', <House />, r.gettingStartedURL({ section: 'welcome' })),
+			mkLink('Download client app', <Download />, r.downloadClientAppURL()),
+			mkLink('Documentation site', <BookHalf />, 'https://function61.com/varasto/docs/'),
 		];
 
 		return (
@@ -42,7 +45,7 @@ export class HelpLayout extends React.Component<HelpLayoutProps, {}> {
 					<div className="row">
 						<div className="col-md-3">
 							<Panel heading="Help">
-								<ul className="nav nav-pills nav-stacked">
+								<ul className="nav nav-pills flex-column">
 									{helpDocs.map(renderNavLink)}
 								</ul>
 							</Panel>

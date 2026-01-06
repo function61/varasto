@@ -1,6 +1,7 @@
+import CheckLg from 'bootstrap-icons/icons/check-lg.svg';
 import { DocLink } from 'component/doclink';
 import { InfoAlert, WarningAlert } from 'f61ui/component/alerts';
-import { DefaultLabel, Glyphicon, Panel } from 'f61ui/component/bootstrap';
+import { DefaultLabel, Panel, SuccessLabel } from 'f61ui/component/bootstrap';
 import { Info } from 'f61ui/component/info';
 import { unrecognizedValue } from 'f61ui/utils';
 import {
@@ -31,7 +32,11 @@ interface SmallWellProps {
 
 class SmallWell extends React.Component<SmallWellProps, {}> {
 	render() {
-		return <span className="well well-sm">{this.props.children}</span>;
+		return (
+			<span className="d-inline-block border rounded bg-light px-2 py-1">
+				{this.props.children}
+			</span>
+		);
 	}
 }
 
@@ -80,7 +85,11 @@ export default class GettingStartedPage extends React.Component<
 
 			const heading = (
 				<span>
-					{preceded && <Glyphicon icon="ok" />}
+					{preceded && (
+						<SuccessLabel>
+							<CheckLg />
+						</SuccessLabel>
+					)}
 					&nbsp;
 					{category && <DefaultLabel>{category}</DefaultLabel>}
 					&nbsp;
@@ -580,7 +589,7 @@ export default class GettingStartedPage extends React.Component<
 			<div>
 				<hr />
 				{hasPrevious && (
-					<a href="javascript:history.back()" className="btn btn-default">
+					<a href="javascript:history.back()" className="btn btn-secondary">
 						Previous
 					</a>
 				)}

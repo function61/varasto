@@ -1,4 +1,5 @@
-import { DefaultLabel, Glyphicon } from 'f61ui/component/bootstrap';
+import TagFill from 'bootstrap-icons/icons/tag-fill.svg';
+import { DefaultLabel } from 'f61ui/component/bootstrap';
 import { CommandIcon } from 'f61ui/component/CommandButton';
 import { CollectionTag, CollectionUntag } from 'generated/stoserver/stoservertypes_commands';
 import { CollectionSubset } from 'generated/stoserver/stoservertypes_types';
@@ -17,7 +18,7 @@ export class CollectionTagView extends React.Component<CollectionTagViewProps, {
 				{coll.Tags.map((tag) => (
 					<span className="margin-right">
 						<DefaultLabel>
-							<Glyphicon icon="tag" />
+							<TagFill />
 							&nbsp;
 							{tag}
 						</DefaultLabel>
@@ -41,7 +42,7 @@ export class CollectionTagEditor extends React.Component<CollectionTagEditorProp
 				{coll.Tags.map((tag) => (
 					<span className="margin-right">
 						<DefaultLabel>
-							<Glyphicon icon="tag" />
+							<TagFill />
 							&nbsp;
 							{tag}
 							&nbsp;
@@ -53,7 +54,7 @@ export class CollectionTagEditor extends React.Component<CollectionTagEditorProp
 				))}
 				<span>
 					<DefaultLabel>
-						<Glyphicon icon="tag" />
+						<TagFill />
 						<span className="margin-left">
 							<CommandIcon command={CollectionTag(coll.Id)} />
 						</span>

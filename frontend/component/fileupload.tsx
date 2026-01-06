@@ -1,6 +1,8 @@
+import CheckLg from 'bootstrap-icons/icons/check-lg.svg';
+import HourglassTop from 'bootstrap-icons/icons/hourglass-top.svg';
 import { reloadCurrentPage } from 'f61ui/browserutils';
 import { DangerAlert } from 'f61ui/component/alerts';
-import { Glyphicon, tableClassStripedHover } from 'f61ui/component/bootstrap';
+import { tableClassStripedHover } from 'f61ui/component/bootstrap';
 import { Loading } from 'f61ui/component/loading';
 import { httpMustBeOk, makeQueryParams } from 'f61ui/httputil';
 import { dateObjToDateTime } from 'f61ui/types';
@@ -87,11 +89,11 @@ export class FileUploadArea extends React.Component<FileUploadAreaProps, FileUpl
 	private stateToNode(state: uploadProgressState): React.ReactNode {
 		switch (state) {
 			case uploadProgressState.Queued:
-				return <Glyphicon icon="time" />;
+				return <HourglassTop />;
 			case uploadProgressState.Uploading:
 				return <Loading />;
 			case uploadProgressState.Succeeded:
-				return <Glyphicon icon="ok" />;
+				return <CheckLg />;
 			case uploadProgressState.Errored:
 				return <DangerAlert>errored</DangerAlert>;
 			default:

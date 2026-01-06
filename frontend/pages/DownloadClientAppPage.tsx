@@ -1,6 +1,7 @@
+import Download from 'bootstrap-icons/icons/download.svg';
 import { DocLink } from 'component/doclink';
 import { DangerAlert, InfoAlert } from 'f61ui/component/alerts';
-import { Glyphicon, Panel, tableClassStripedHover } from 'f61ui/component/bootstrap';
+import { Panel, tableClassStripedHover } from 'f61ui/component/bootstrap';
 import { Info } from 'f61ui/component/info';
 import { DocRef } from 'generated/stoserver/stoservertypes_types';
 import { isDevVersion, version } from 'generated/version';
@@ -91,7 +92,7 @@ export default class DownloadClientAppPage extends React.Component<{}, {}> {
 function assetLink(binaryName: string): React.ReactNode {
 	return (
 		<a
-			className="btn btn-default"
+			className="btn btn-secondary"
 			href={
 				'https://github.com/function61/varasto/releases/download/' +
 				version +
@@ -101,7 +102,7 @@ function assetLink(binaryName: string): React.ReactNode {
 			target="_blank">
 			{binaryName}
 			&nbsp;
-			<Glyphicon icon="download-alt" />
+			<Download />
 		</a>
 	);
 }

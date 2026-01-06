@@ -81,10 +81,9 @@ export default class ReplicationPoliciesPage extends React.Component<
 			<AdminLayout title="Replication policies" breadcrumbs={[]}>
 				<Panel
 					heading={
-						<div>
-							Replication policies &nbsp;
+						<div className="d-flex align-items-center gap-2">
+							<span>Replication policies</span>
 							<DocLink doc={DocRef.DocsUsingReplicationPoliciesIndexMd} />
-							&nbsp;
 							<Dropdown>
 								<CommandLink command={ReplicationpolicyCreate()} />
 							</Dropdown>

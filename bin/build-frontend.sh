@@ -14,3 +14,4 @@ copyF61uiStaticFiles() {
 (cd frontend/ && buildFrontend)
 
 copyF61uiStaticFiles
+cp frontend/node_modules/bootstrap/dist/css/bootstrap.min.css{,.map} public/

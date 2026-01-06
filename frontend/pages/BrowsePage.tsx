@@ -1,3 +1,7 @@
+import Box2 from 'bootstrap-icons/icons/box2.svg';
+import ExclamationCircleFill from 'bootstrap-icons/icons/exclamation-circle-fill.svg';
+import Folder2Open from 'bootstrap-icons/icons/folder2-open.svg';
+import LockFill from 'bootstrap-icons/icons/lock-fill.svg';
 import { replicationPolicyAutocomplete, tmdbTvAutocomplete } from 'component/autocompletes';
 import { collectionDropdown } from 'component/collectiondropdown';
 import { DocLink } from 'component/doclink';
@@ -12,7 +16,7 @@ import {
 } from 'component/sensitivity';
 import { TabController } from 'component/tabcontroller';
 import { CollectionTagView } from 'component/tags';
-import { DefaultLabel, Glyphicon, Panel, tableClassStripedHover } from 'f61ui/component/bootstrap';
+import { DefaultLabel, Panel, tableClassStripedHover } from 'f61ui/component/bootstrap';
 import { Breadcrumb } from 'f61ui/component/breadcrumbtrail';
 import { ClipboardButton } from 'f61ui/component/clipboardbutton';
 import { CommandButton, CommandLink } from 'f61ui/component/CommandButton';
@@ -224,8 +228,8 @@ export default class BrowsePage extends React.Component<BrowsePageProps, BrowseP
 							value={coll.Id}
 						/>
 					</td>
-					<td>
-						<Glyphicon title="Collection" icon="duplicate" />
+					<td title="Collection">
+						<Box2 />
 					</td>
 					<td>
 						{sensitivityAuthorize(coll.Sensitivity) ? (
@@ -303,8 +307,8 @@ export default class BrowsePage extends React.Component<BrowsePageProps, BrowseP
 			return (
 				<tr>
 					<td />
-					<td>
-						<Glyphicon title="Directory" icon="folder-open" />
+					<td title="Directory">
+						<Folder2Open />
 					</td>
 					<td>{content}</td>
 					<td>{warning}</td>
@@ -417,8 +421,8 @@ export default class BrowsePage extends React.Component<BrowsePageProps, BrowseP
 		return (
 			<Panel
 				heading={
-					<div>
-						Details &nbsp;
+					<div className="d-flex align-items-center gap-2">
+						<span>Details</span>
 						{directoryDropdown(output.Directory)}
 					</div>
 				}>
@@ -490,8 +494,8 @@ function mergeDirectoriesAndCollectionsSorted(output: DirectoryOutput): DirOrCol
 const mkSensitivityBadge = (sens: Sensitivity) => (
 	// link to the page where we can upgrade sensitivity
 	<a href={serverInfoURL()}>
-		<span className="badge margin-left">
-			<Glyphicon icon="lock" />
+		<span className="badge text-bg-secondary margin-left">
+			<LockFill />
 			&nbsp;Level: {sensitivityLabel(sens)}
 		</span>
 	</a>
@@ -571,7 +575,11 @@ function directoryTypeToEmoji(type: DirectoryType): string {
 }
 
 function metadataMissingIcon() {
-	return <Glyphicon title="Metadata missing" icon="exclamation-sign" />;
+	return (
+		<span title="Metadata missing">
+			<ExclamationCircleFill />
+		</span>
+	);
 }
 
 // if not explicitly defined, walk parents until found

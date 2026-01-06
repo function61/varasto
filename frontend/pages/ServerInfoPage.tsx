@@ -1,3 +1,6 @@
+import CheckLg from 'bootstrap-icons/icons/check-lg.svg';
+import ExclamationTriangleFill from 'bootstrap-icons/icons/exclamation-triangle-fill.svg';
+import Fire from 'bootstrap-icons/icons/fire.svg';
 import { DocUrlLatest } from 'component/doclink';
 import {
 	changeSensitivity,
@@ -7,7 +10,6 @@ import {
 } from 'component/sensitivity';
 import {
 	DangerLabel,
-	Glyphicon,
 	Panel,
 	SuccessLabel,
 	tableClassStripedHover,
@@ -82,8 +84,8 @@ export default class ServerInfoPage extends React.Component<{}, ServerInfoPageSt
 				</Panel>
 				<Panel
 					heading={
-						<div>
-							Server info &nbsp;
+						<div className="d-flex align-items-center gap-2">
+							<span>Server info</span>
 							<Dropdown>
 								<CommandLink command={NodeCheckForUpdates()} />
 							</Dropdown>
@@ -116,7 +118,7 @@ export default class ServerInfoPage extends React.Component<{}, ServerInfoPageSt
 						t: `${serverInfo.ServerOs} / ${serverInfo.ServerArch}`,
 					},
 					{ h: 'Process ID', t: serverInfo.ProcessId },
-					{ h: 'CPU count', t: serverInfo.CpuCount.toString() },
+					{ h: 'CPU cores', t: serverInfo.CpuCount.toString() },
 					{ h: 'Goroutines', t: serverInfo.Goroutines.toString() },
 					{ h: 'Heap memory', t: bytesToHumanReadable(serverInfo.HeapBytes) },
 			  ]
@@ -132,11 +134,13 @@ export default class ServerInfoPage extends React.Component<{}, ServerInfoPageSt
 						</tr>
 					))}
 				</tbody>
-				<tfoot>
-					<tr>
-						<td colSpan={2}>{loadingOrError}</td>
-					</tr>
-				</tfoot>
+				{loadingOrError && (
+					<tfoot>
+						<tr>
+							<td colSpan={99}>{loadingOrError}</td>
+						</tr>
+					</tfoot>
+				)}
 			</table>
 		);
 	}
@@ -180,11 +184,13 @@ export default class ServerInfoPage extends React.Component<{}, ServerInfoPageSt
 					</tr>
 				</thead>
 				<tbody>{rows}</tbody>
-				<tfoot>
-					<tr>
-						<td colSpan={99}>{loadingOrError}</td>
-					</tr>
-				</tfoot>
+				{loadingOrError && (
+					<tfoot>
+						<tr>
+							<td colSpan={99}>{loadingOrError}</td>
+						</tr>
+					</tfoot>
+				)}
 			</table>
 		);
 	}
@@ -230,19 +236,19 @@ function healthStatusToIcon(health: HealthStatus): JSX.Element {
 		case HealthStatus.Fail:
 			return (
 				<DangerLabel>
-					<Glyphicon icon="fire" />
+					<Fire />
 				</DangerLabel>
 			);
 		case HealthStatus.Warn:
 			return (
 				<WarningLabel>
-					<Glyphicon icon="warning-sign" />
+					<ExclamationTriangleFill />
 				</WarningLabel>
 			);
 		case HealthStatus.Pass:
 			return (
 				<SuccessLabel>
-					<Glyphicon icon="ok" />
+					<CheckLg />
 				</SuccessLabel>
 			);
 		default:

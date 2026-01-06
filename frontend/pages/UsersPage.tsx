@@ -61,10 +61,10 @@ export default class UsersPage extends React.Component<{}, UsersPageState> {
 
 				<Panel
 					heading={
-						<div>
-							API keys &nbsp;
+						<div className="d-flex align-items-center gap-2">
+							<span>API keys</span>
 							<Info text="Used for Varasto clients (the 'sto' commands in command line) to auth with Varasto server" />
-							&nbsp; &nbsp;
+
 							<Dropdown>
 								<CommandLink command={ApikeyCreate()} />
 							</Dropdown>

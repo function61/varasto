@@ -1,5 +1,7 @@
+import Box2 from 'bootstrap-icons/icons/box2.svg';
+import Folder2Open from 'bootstrap-icons/icons/folder2-open.svg';
 import { Sensitivity } from 'component/sensitivity';
-import { Glyphicon, Panel, tableClassStripedHover } from 'f61ui/component/bootstrap';
+import { Panel, tableClassStripedHover } from 'f61ui/component/bootstrap';
 import { Result } from 'f61ui/component/result';
 import { browseURL, collectionURL, searchURL } from 'generated/frontend_uiroutes';
 import { search } from 'generated/stoserver/stoservertypes_endpoints';
@@ -72,7 +74,7 @@ export default class SearchPage extends React.Component<SearchPageProps, SearchP
 							autoFocus={true}
 						/>
 						<span className="input-group-btn">
-							<button className="btn btn-default" type="submit">
+							<button className="btn btn-secondary" type="submit">
 								🔍
 							</button>
 						</span>
@@ -92,7 +94,7 @@ export default class SearchPage extends React.Component<SearchPageProps, SearchP
 								if (result.Collection) {
 									return [
 										`coll-${result.Collection.Id}`,
-										<Glyphicon icon="duplicate" />,
+										<Box2 />,
 										<a href={collectionURL({ id: result.Collection.Id })}>
 											{result.Collection.Name}
 										</a>,
@@ -101,7 +103,7 @@ export default class SearchPage extends React.Component<SearchPageProps, SearchP
 								if (result.Directory) {
 									return [
 										`dir-${result.Directory.Directory.Directory.Id}`,
-										<Glyphicon icon="folder-open" />,
+										<Folder2Open />,
 										<a
 											href={browseURL({
 												dir: result.Directory.Directory.Directory.Id,

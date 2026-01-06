@@ -17,10 +17,14 @@ export class TabController extends React.Component<TabControllerProps, {}> {
 
 		return (
 			<div>
-				<ul className="nav nav-tabs" role="tablist" style={{ marginBottom: '16px' }}>
+				<ul className="nav nav-tabs mb-3" role="tablist">
 					{this.props.tabs.map((tab) => (
-						<li role="presentation" className={tab.url === currentLoc ? 'active' : ''}>
-							<a href={tab.url}>{tab.title}</a>
+						<li role="presentation" className="nav-item">
+							<a
+								href={tab.url}
+								className={'nav-link ' + (tab.url === currentLoc ? 'active' : '')}>
+								{tab.title}
+							</a>
 						</li>
 					))}
 				</ul>

@@ -1,4 +1,6 @@
-import { AssetImg } from 'component/assetimg';
+import ChevronLeft from 'bootstrap-icons/icons/chevron-left.svg';
+import ChevronRight from 'bootstrap-icons/icons/chevron-right.svg';
+import Folder2Open from 'bootstrap-icons/icons/folder2-open.svg';
 import { collectionAutocomplete, tmdbMovieAutocomplete } from 'component/autocompletes';
 import { collectionDropdown } from 'component/collectiondropdown';
 import { filetypeForFile, iconForFiletype } from 'component/filetypes';
@@ -12,7 +14,6 @@ import { InfoAlert } from 'f61ui/component/alerts';
 import {
 	AnchorButton,
 	DefaultLabel,
-	Glyphicon,
 	GridRowMaker,
 	Panel,
 	tableClassStripedHover,
@@ -229,8 +230,8 @@ export default class CollectionPage extends React.Component<
 
 						<Panel
 							heading={
-								<div>
-									Details &nbsp;
+								<div className="d-flex align-items-center gap-2">
+									<span>Details</span>
 									{collectionDropdown(coll)}
 								</div>
 							}>
@@ -418,13 +419,7 @@ export default class CollectionPage extends React.Component<
 							value={file.Path}
 						/>
 					</td>
-					<td>
-						<AssetImg
-							width={22}
-							height={22}
-							src={'/filetypes/' + iconForFiletype(filetypeForFile(file))}
-						/>
-					</td>
+					<td>{iconForFiletype(filetypeForFile(file))}</td>
 					<td>
 						<a href={dl} target="_blank">
 							{filenameFromPath(file.Path)}
@@ -443,7 +438,7 @@ export default class CollectionPage extends React.Component<
 				<tr>
 					<td />
 					<td>
-						<Glyphicon icon="folder-open" />
+						<Folder2Open />
 					</td>
 					<td>
 						<a
@@ -469,7 +464,7 @@ export default class CollectionPage extends React.Component<
 		return (
 			<div>
 				<div className="clearfix margin-bottom">
-					<span className="pull-right">{this.thumbVsListViewSwitcher(false)}</span>
+					<span className="float-end">{this.thumbVsListViewSwitcher(false)}</span>
 				</div>
 
 				<Panel heading="Files">
@@ -535,7 +530,7 @@ export default class CollectionPage extends React.Component<
 					: imageNotAvailable();
 
 			return (
-				<div className="thumbnail">
+				<div>
 					<a
 						href={dl}
 						target="_blank"
@@ -544,29 +539,29 @@ export default class CollectionPage extends React.Component<
 							' ' +
 							bytesToHumanReadable(file.Size)
 						}>
-						<img src={thumbUrl} />
+						<img src={thumbUrl} className="img-thumbnail" />
 					</a>
-					<div className="caption">
+					<span className="caption">
 						<p>{file.Path}</p>
-					</div>
+					</span>
 				</div>
 			);
 		};
 
 		const subDirToThumbnail = (subDir: string) => {
 			return (
-				<div className="thumbnail">
+				<div>
 					<a
 						href={collectionURL({
 							id: this.props.id,
 							rev: this.props.rev,
 							path: stringToUTF8Base64(subDir),
 						})}>
-						<img src={imageNotAvailable()} />
+						<img src={imageNotAvailable()} className="img-thumbnail" />
 					</a>
-					<div className="caption">
+					<span className="caption">
 						<p>{filenameFromPath(subDir)}/</p>
-					</div>
+					</span>
 				</div>
 			);
 		};
@@ -614,10 +609,10 @@ export default class CollectionPage extends React.Component<
 		return (
 			<div>
 				<div className="clearfix margin-bottom">
-					<span className="pull-left">
+					<span className="float-start">
 						<Pager data={pagerData} pageUrl={pagerPageUrlMaker} />
 					</span>
-					<span className="pull-right">{this.thumbVsListViewSwitcher(true)}</span>
+					<span className="float-end">{this.thumbVsListViewSwitcher(true)}</span>
 				</div>
 				{rows.finalize()}
 				<Pager data={pagerData} pageUrl={pagerPageUrlMaker} />
@@ -721,19 +716,19 @@ export default class CollectionPage extends React.Component<
 				style={{ marginBottom: '16px' }}>
 				{np.prev && (
 					<AnchorButton href={collectionURL({ id: np.prev.Id })}>
-						<Glyphicon icon="chevron-left" />
+						<ChevronLeft />
 						&nbsp;
 						{np.prev.Name}
 					</AnchorButton>
 				)}
-				<span className="btn btn-default disabled">
+				<span className="btn btn-secondary disabled">
 					{collOutput.CollectionWithMeta.Collection.Name}
 				</span>
 				{np.next && (
 					<AnchorButton href={collectionURL({ id: np.next.Id })}>
 						{np.next.Name}
 						&nbsp;
-						<Glyphicon icon="chevron-right" />
+						<ChevronRight />
 					</AnchorButton>
 				)}
 			</div>
@@ -742,7 +737,7 @@ export default class CollectionPage extends React.Component<
 
 	private thumbVsListViewSwitcher(currentlyInThumbView: boolean): JSX.Element {
 		const pickClass = (active: boolean) =>
-			active ? 'btn btn-primary disabled' : 'btn btn-default';
+			active ? 'btn btn-secondary disabled' : 'btn btn-secondary';
 
 		return (
 			<div className="btn-group" role="group" aria-label="View type">
@@ -814,7 +809,7 @@ function filenameFromPath(path: string): string {
 }
 
 function makeThumbPath(sha256: string): string {
-	return '.sto/thumb/' + sha256.substr(0, 10) + '.jpg';
+	return '.sto/thumb/' + sha256.substring(0, 10) + '.jpg';
 }
 
 // for prettiness' sake, ViewType=auto is not passed around in the URL

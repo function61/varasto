@@ -1,7 +1,7 @@
+import Power from 'bootstrap-icons/icons/power.svg';
 import {
 	CollapsePanel,
 	DangerLabel,
-	Glyphicon,
 	Panel,
 	SuccessLabel,
 	tableClassStripedHover,
@@ -108,7 +108,7 @@ export default class ScheduledJobsPage extends React.Component<{}, ScheduledJobs
 									&nbsp;
 									{job.Running && (
 										<SuccessLabel>
-											<Glyphicon icon="off" />
+											<Power />
 											running
 										</SuccessLabel>
 									)}

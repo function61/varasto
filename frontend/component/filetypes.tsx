@@ -1,5 +1,15 @@
+import FileImage from 'bootstrap-icons/icons/file-image.svg';
+import FileMusic from 'bootstrap-icons/icons/file-music.svg';
+import FilePlay from 'bootstrap-icons/icons/file-play.svg';
+import FileZip from 'bootstrap-icons/icons/file-zip.svg';
+import File_ from 'bootstrap-icons/icons/file.svg';
+import FiletypeDoc from 'bootstrap-icons/icons/filetype-doc.svg';
+import FiletypePdf from 'bootstrap-icons/icons/filetype-pdf.svg';
+import FiletypePpt from 'bootstrap-icons/icons/filetype-ppt.svg';
+import FiletypeXls from 'bootstrap-icons/icons/filetype-xls.svg';
 import { unrecognizedValue } from 'f61ui/utils';
 import { File } from 'generated/stoserver/stoservertypes_types';
+import * as React from 'react';
 
 export enum Filetype {
 	Word,
@@ -14,28 +24,28 @@ export enum Filetype {
 	Other,
 }
 
-export function iconForFiletype(cl: Filetype) {
+export function iconForFiletype(cl: Filetype): React.ReactNode {
 	switch (cl) {
 		case Filetype.Word:
-			return 'word.png';
+			return <FiletypeDoc />;
 		case Filetype.Excel:
-			return 'excel.png';
+			return <FiletypeXls />;
 		case Filetype.Powerpoint:
-			return 'powerpoint.png';
+			return <FiletypePpt />;
 		case Filetype.Spreadsheet:
-			return 'spreadsheet.png';
+			return <FiletypeXls />;
 		case Filetype.Picture:
-			return 'picture.png';
+			return <FileImage />;
 		case Filetype.Video:
-			return 'video.png';
+			return <FilePlay />;
 		case Filetype.Pdf:
-			return 'pdf.png';
+			return <FiletypePdf />;
 		case Filetype.Audio:
-			return 'audio.png';
+			return <FileMusic />;
 		case Filetype.Archive:
-			return 'archive.png';
+			return <FileZip />;
 		case Filetype.Other:
-			return 'generic.png';
+			return <File_ />;
 		default:
 			throw unrecognizedValue(cl);
 	}

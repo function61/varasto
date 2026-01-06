@@ -1,7 +1,7 @@
+import Power from 'bootstrap-icons/icons/power.svg';
 import { WarningAlert } from 'f61ui/component/alerts';
 import {
 	DangerLabel,
-	Glyphicon,
 	Panel,
 	SuccessLabel,
 	tableClassStripedHoverBordered,
@@ -172,11 +172,11 @@ export default class TopologyAndZonesView extends React.Component<TopologyAndZon
 export function onlineBadge(online: boolean): React.ReactNode {
 	return online ? (
 		<SuccessLabel title="Online">
-			<Glyphicon icon="off" />
+			<Power />
 		</SuccessLabel>
 	) : (
 		<DangerLabel title="Offline">
-			<Glyphicon icon="off" />
+			<Power />
 		</DangerLabel>
 	);
 }

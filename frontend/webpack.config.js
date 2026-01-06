@@ -1,7 +1,6 @@
 const path = require('path');
 const TsconfigPathsPlugin = require('tsconfig-paths-webpack-plugin');
 const CircularDependencyPlugin = require('circular-dependency-plugin')
-const webpack = require('webpack');
 
 module.exports = {
 	mode: 'development', // overridden by CLI flag on prod build
@@ -11,10 +10,6 @@ module.exports = {
 			exclude: /node_modules/,
 			failOnError: true,
 		}),
-		new webpack.ProvidePlugin({
-			jQuery: 'jquery/dist/jquery.slim.js', // for stupid Bootstrap
-			u2f: 'u2f-api/dist/lib/generated-google-u2f-api.js',
-		}),
 	],
 	module: {
 		rules: [
@@ -22,6 +17,10 @@ module.exports = {
 				test: /\.tsx?$/,
 				use: 'ts-loader',
 				exclude: /node_modules/
+			},
+			{
+			  test: /\.svg$/,
+			  use: ['@svgr/webpack'],
 			}
 		]
 	},

@@ -1,5 +1,8 @@
+import BookHalf from 'bootstrap-icons/icons/book-half.svg';
+import Folder2Open from 'bootstrap-icons/icons/folder2-open.svg';
+import GearFill from 'bootstrap-icons/icons/gear-fill.svg';
+import Search from 'bootstrap-icons/icons/search.svg';
 import { getCurrentLocation } from 'f61ui/browserutils';
-import { GlyphiconIcon } from 'f61ui/component/bootstrap';
 import { Breadcrumb } from 'f61ui/component/breadcrumbtrail';
 import { NavLink } from 'f61ui/component/navigation';
 import { globalConfig } from 'f61ui/globalconfig';
@@ -26,20 +29,20 @@ export class AppDefaultLayout extends React.Component<AppDefaultLayoutProps, {}>
 	render() {
 		const currLoc = getCurrentLocation();
 
-		function mkLink(title: string, icon: GlyphiconIcon, url: string): NavLink {
+		function mkLink(title: string, icon: React.ReactNode, url: string): NavLink {
 			return {
 				title,
-				glyphicon: icon,
+				icon,
 				url,
 				active: url === currLoc,
 			};
 		}
 
 		const navLinks: NavLink[] = [
-			mkLink('Browse', 'folder-open', browseURL({ dir: RootFolderId })),
-			mkLink('Search', 'search', searchURL({ q: '' })),
-			mkLink('Help', 'book', gettingStartedURL({ section: 'welcome' })),
-			mkLink('Admin', 'cog', serverInfoURL()),
+			mkLink('Browse', <Folder2Open />, browseURL({ dir: RootFolderId })),
+			mkLink('Search', <Search />, searchURL({ q: '' })),
+			mkLink('Help', <BookHalf />, gettingStartedURL({ section: 'welcome' })),
+			mkLink('Admin', <GearFill />, serverInfoURL()),
 		];
 
 		const appName = 'Varasto';

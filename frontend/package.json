@@ -1,18 +1,19 @@
 {
   "dependencies": {
-    "@types/bootstrap": "3.4.0",
-    "@types/jquery": "3.5.0",
+    "@types/bootstrap": "5.2.10",
     "@types/react-dom": "16.9.5",
-    "react": "16.13.1",
-    "jquery": "3.5.0",
+    "bootstrap": "5.3.8",
+    "bootstrap-icons": "^1.13.1",
     "date-fns": "2.0.0-alpha.27",
+    "react": "16.13.1",
     "react-autocomplete": "1.8.1",
-    "react-dom": "16.13.1",
-    "bootstrap": "3.4.1"
+    "react-dom": "16.13.1"
   },
-  "devDependencies": {},
   "scripts": {
     "test": "echo \"no test specified\" && exit 0"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "@svgr/webpack": "^8.1.0"
+  }
 }
