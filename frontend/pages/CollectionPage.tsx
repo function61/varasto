@@ -530,41 +530,29 @@ export default class CollectionPage extends React.Component<
 					: imageNotAvailable();
 
 			return (
-				<div>
-					<a
-						href={dl}
-						target="_blank"
-						title={
-							relativeDateFormat(file.Modified) +
-							' ' +
-							bytesToHumanReadable(file.Size)
-						}>
-						<img src={thumbUrl} className="img-thumbnail" />
-					</a>
-					<span className="caption">
-						<p>{file.Path}</p>
-					</span>
-				</div>
+				<ObjectThumbnail
+					href={dl}
+					imageUrl={thumbUrl}
+					caption={file.Path}
+					target="_blank"
+					title={
+						relativeDateFormat(file.Modified) + ' ' + bytesToHumanReadable(file.Size)
+					}
+				/>
 			);
 		};
 
-		const subDirToThumbnail = (subDir: string) => {
-			return (
-				<div>
-					<a
-						href={collectionURL({
-							id: this.props.id,
-							rev: this.props.rev,
-							path: stringToUTF8Base64(subDir),
-						})}>
-						<img src={imageNotAvailable()} className="img-thumbnail" />
-					</a>
-					<span className="caption">
-						<p>{filenameFromPath(subDir)}/</p>
-					</span>
-				</div>
-			);
-		};
+		const subDirToThumbnail = (subDir: string) => (
+			<ObjectThumbnail
+				href={collectionURL({
+					id: this.props.id,
+					rev: this.props.rev,
+					path: stringToUTF8Base64(subDir),
+				})}
+				imageUrl={imageNotAvailable()}
+				caption={filenameFromPath(subDir) + '/'}
+			/>
+		);
 
 		const pagerData = new PagerData(
 			this.props.page !== undefined ? this.props.page : 1,
@@ -782,6 +770,33 @@ export default class CollectionPage extends React.Component<
 			getDirectory(collectionOutput.CollectionWithMeta.Collection.Directory),
 		);
 	}
+}
+
+interface ObjectThumbnailProps {
+	href: string;
+	imageUrl: string;
+	caption: string;
+	target?: string;
+	title?: string;
+}
+
+function ObjectThumbnail({
+	href,
+	imageUrl,
+	caption,
+	target,
+	title,
+}: ObjectThumbnailProps): JSX.Element {
+	return (
+		<div>
+			<a href={href} target={target} title={title}>
+				<img src={imageUrl} className="img-thumbnail" />
+			</a>
+			<span className="caption">
+				<p>{caption}</p>
+			</span>
+		</div>
+	);
 }
 
 // given a tree:
