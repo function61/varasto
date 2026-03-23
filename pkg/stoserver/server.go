@@ -481,7 +481,7 @@ func (d *dbbma) QueryBlobExists(ref stotypes.BlobRef) (bool, error) {
 	defer func() { ignoreError(tx.Rollback()) }()
 
 	if _, err := stodb.Read(tx).Blob(ref); err != nil {
-		if err == blorm.ErrNotFound {
+		if errors.Is(err, blorm.ErrNotFound) {
 			return false, nil
 		}
 
@@ -524,7 +524,7 @@ func (d *dbbma) QueryBlobCrc32(ref stotypes.BlobRef) ([]byte, error) {
 
 	blob, err := stodb.Read(tx).Blob(ref)
 	if err != nil {
-		if err == blorm.ErrNotFound {
+		if errors.Is(err, blorm.ErrNotFound) {
 			return nil, os.ErrNotExist
 		}
 
@@ -543,7 +543,7 @@ func (d *dbbma) QueryBlobMetadata(ref stotypes.BlobRef, encryptionKeys []stotype
 
 	blob, err := stodb.Read(tx).Blob(ref)
 	if err != nil {
-		if err == blorm.ErrNotFound {
+		if errors.Is(err, blorm.ErrNotFound) {
 			return nil, os.ErrNotExist
 		}
 

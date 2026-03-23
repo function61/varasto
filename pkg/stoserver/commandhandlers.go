@@ -614,7 +614,7 @@ func createCollection(
 ) (*stotypes.Collection, error) {
 	parentDir, err := stodb.Read(tx).Directory(parentDirID)
 	if err != nil {
-		if err == blorm.ErrNotFound {
+		if errors.Is(err, blorm.ErrNotFound) {
 			return nil, errors.New("parent directory not found")
 		} else {
 			return nil, err
@@ -682,7 +682,7 @@ func createCollection(
 	}
 
 	// highly unlikely
-	if _, err := stodb.Read(tx).Collection(collection.ID); err != blorm.ErrNotFound {
+	if _, err := stodb.Read(tx).Collection(collection.ID); !errors.Is(err, blorm.ErrNotFound) {
 		return nil, errors.New("accidentally generated duplicate collection ID")
 	}
 

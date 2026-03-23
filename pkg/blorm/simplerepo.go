@@ -41,7 +41,7 @@ func (r *SimpleRepository) OpenByPrimaryKey(id []byte, record any, tx *bbolt.Tx)
 
 	data := bucket.Get(id)
 	if data == nil {
-		return ErrNotFound
+		return fmt.Errorf("repo[%s] record[%s]: %v", r.bucketName, id, ErrNotFound)
 	}
 
 	if err := msgpack.Codec.Unmarshal(data, record); err != nil {
@@ -67,14 +67,14 @@ func (r *SimpleRepository) Update(record any, tx *bbolt.Tx) error {
 	oldImage := r.alloc()
 
 	errOpenOld := r.OpenByPrimaryKey(id, oldImage, tx)
-	if errOpenOld != nil && errOpenOld != ErrNotFound {
+	if errOpenOld != nil && !errors.Is(errOpenOld, ErrNotFound) {
 		return errOpenOld
 	}
 
 	oldIndices := []qualifiedIndexRef{}
 	newIndices := r.indexRefsForRecord(record)
 
-	if errOpenOld != ErrNotFound { // we have old and new image, must compare indices for old and new image
+	if !errors.Is(errOpenOld, ErrNotFound) { // we have old and new image, must compare indices for old and new image
 		oldIndices = r.indexRefsForRecord(oldImage)
 	}
 

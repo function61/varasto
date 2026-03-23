@@ -20,7 +20,7 @@ var (
 
 type Repository interface {
 	Bootstrap(tx *bbolt.Tx) error
-	// returns ErrNotFound if record not found
+	// returns ErrNotFound wrapped if record not found
 	// returns ErrBucketNotFound if bootstrap not done for bucket
 	OpenByPrimaryKey(id []byte, record any, tx *bbolt.Tx) error
 	Update(record any, tx *bbolt.Tx) error

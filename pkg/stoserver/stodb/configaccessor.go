@@ -1,6 +1,7 @@
 package stodb
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/function61/varasto/pkg/blorm"
@@ -31,7 +32,7 @@ func (c *ConfigAccessor) GetRequired(tx *bbolt.Tx) (string, error) {
 
 func (c *ConfigAccessor) getWithRequired(required bool, tx *bbolt.Tx) (string, error) {
 	conf := &stotypes.Config{}
-	if err := configRepository.OpenByPrimaryKey([]byte(c.key), conf, tx); err != nil && err != blorm.ErrNotFound {
+	if err := configRepository.OpenByPrimaryKey([]byte(c.key), conf, tx); err != nil && !errors.Is(err, blorm.ErrNotFound) {
 		return "", err
 	}
 

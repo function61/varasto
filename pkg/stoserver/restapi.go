@@ -180,7 +180,7 @@ func (h *handlers) GetCollectiotAtRev(rctx *httpauth.RequestContext, w http.Resp
 
 	coll, err := stodb.Read(tx).Collection(collectionID)
 	if err != nil {
-		if err == blorm.ErrNotFound {
+		if errors.Is(err, blorm.ErrNotFound) {
 			http.Error(w, "not found", http.StatusNotFound)
 			return nil
 		} else {
@@ -255,7 +255,7 @@ func (h *handlers) DownloadFile(rctx *httpauth.RequestContext, w http.ResponseWr
 
 	coll, err := stodb.Read(tx).Collection(collectionID)
 	if err != nil {
-		if err == blorm.ErrNotFound {
+		if errors.Is(err, blorm.ErrNotFound) {
 			http.Error(w, "collection not found", http.StatusNotFound)
 			return
 		} else {
@@ -296,7 +296,7 @@ func (h *handlers) DownloadFile(rctx *httpauth.RequestContext, w http.ResponseWr
 
 		blob, err := stodb.Read(tx).Blob(*ref)
 		if err != nil {
-			if err == blorm.ErrNotFound {
+			if errors.Is(err, blorm.ErrNotFound) {
 				http.Error(w, "blob not found: "+ref.AsHex(), http.StatusInternalServerError)
 				return
 			} else {
@@ -516,7 +516,7 @@ func (h *handlers) GetBlobMetadata(rctx *httpauth.RequestContext, w http.Respons
 
 	blob, err := stodb.Read(tx).Blob(*ref)
 	if err != nil {
-		if err == blorm.ErrNotFound {
+		if errors.Is(err, blorm.ErrNotFound) {
 			return httpErr(errors.New("blob not found"), http.StatusNotFound)
 		} else {
 			return httpErr(err, http.StatusInternalServerError)
@@ -1346,7 +1346,7 @@ func (h *handlers) DownloadBlob(rctx *httpauth.RequestContext, w http.ResponseWr
 
 		blobMetadata, err := stodb.Read(tx).Blob(*blobRef)
 		if err != nil {
-			if err == blorm.ErrNotFound {
+			if errors.Is(err, blorm.ErrNotFound) {
 				http.Error(w, err.Error(), http.StatusNotFound)
 				return nil, nil
 			} else {
@@ -1448,7 +1448,7 @@ func (h *handlers) GetCollection(rctx *httpauth.RequestContext, w http.ResponseW
 
 	coll, err := stodb.Read(tx).Collection(r.PathValue("id"))
 	if err != nil {
-		if err == blorm.ErrNotFound {
+		if errors.Is(err, blorm.ErrNotFound) {
 			http.Error(w, err.Error(), http.StatusNotFound)
 		} else {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -1724,7 +1724,7 @@ func doesBlobExist(ref stotypes.BlobRef, db *bbolt.DB) (bool, error) {
 	if err == nil {
 		return true, nil
 	}
-	if err == blorm.ErrNotFound {
+	if errors.Is(err, blorm.ErrNotFound) {
 		return false, nil
 	}
 
