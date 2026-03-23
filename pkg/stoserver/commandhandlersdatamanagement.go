@@ -473,7 +473,7 @@ func (c *cHandlers) DatabaseDiscoverReconcilableReplicationPolicies(cmd *stoserv
 
 		collReport, err := reconciliationReportForCollection(coll, policy, volumeByID, tx)
 		if err != nil {
-			return err
+			return fmt.Errorf("reconciliationReportForCollection: %w", err)
 		}
 
 		if collReport.anyProblems() {
@@ -496,7 +496,7 @@ func (c *cHandlers) DatabaseDiscoverReconcilableReplicationPolicies(cmd *stoserv
 
 		for _, coll := range colls {
 			if err := visitCollection(&coll, effectiveReplPolicyId); err != nil {
-				return err
+				return fmt.Errorf("collection %s: %w", coll.ID, err)
 			}
 		}
 
