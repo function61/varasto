@@ -111,6 +111,7 @@ func Bootstrap(db *bbolt.DB, logger *slog.Logger) error {
 		ScheduledJobRepository.Update(scheduledJobSeedSmartPoller(), tx),
 		ScheduledJobRepository.Update(scheduledJobSeedMetadataBackup(), tx),
 		ScheduledJobRepository.Update(ScheduledJobSeedVersionUpdateCheck(), tx),
+		ScheduledJobRepository.Update(ScheduledJobReconcilereplicationpolicies(), tx),
 		CfgNodeID.Set(newNode.ID, tx),
 		CfgNodeTLSCertKey.Set(string(privKeyPem), tx),
 	}

@@ -131,6 +131,7 @@
 			"stringMembers": [
 				"smartpoll",
 				"versionupdatecheck",
+				"reconcilablereplicationpolicies",
 				"metadatabackup"
 			]
 		},

@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	CurrentSchemaVersion = 7
+	CurrentSchemaVersion = 8
 )
 
 var (

@@ -38,3 +38,13 @@ func ScheduledJobSeedVersionUpdateCheck() *stotypes.ScheduledJob {
 		Enabled:     true,
 	}
 }
+
+func ScheduledJobReconcilereplicationpolicies() *stotypes.ScheduledJob {
+	return &stotypes.ScheduledJob{
+		ID:          "dCIO3o0vbjY",
+		Description: "Discover reconcilable replication policies",
+		Schedule:    "15 1 * * *", // = 01:15
+		Kind:        stoservertypes.ScheduledJobKindReconcilablereplicationpolicies,
+		Enabled:     true,
+	}
+}

@@ -879,7 +879,7 @@
 		"title": "Change schedule",
 		"fields": [
 			{ "key": "Id", "hideIfDefaultValue": true },
-			{ "key": "Schedule", "help": "https://godoc.org/github.com/robfig/cron" }
+			{ "key": "Schedule", "help": "https://pkg.go.dev/github.com/robfig/cron" }
 		]
 	},
 	{

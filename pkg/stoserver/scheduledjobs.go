@@ -31,17 +31,27 @@ func (s *metadataBackupScheduledJob) GetRunner() scheduler.JobFn {
 	return commandInvokerJobFn(&stoservertypes.DatabaseBackup{}, s.commandPlumbing)
 }
 
+type reconcileReplicationPoliciesScheduledJob struct {
+	commandPlumbing *scheduledJobCommandPlumbing
+}
+
+func (s *reconcileReplicationPoliciesScheduledJob) GetRunner() scheduler.JobFn {
+	return commandInvokerJobFn(&stoservertypes.DatabaseDiscoverReconcilableReplicationPolicies{}, s.commandPlumbing)
+}
+
 func scheduledJobRunner(
 	kind stoservertypes.ScheduledJobKind,
 	commandPlumbing *scheduledJobCommandPlumbing,
 ) scheduler.JobFn {
-	switch stoservertypes.ScheduledJobKindExhaustive1edcb7(kind) {
+	switch stoservertypes.ScheduledJobKindExhaustiveefb2aa(kind) {
 	case stoservertypes.ScheduledJobKindSmartpoll:
 		return (&smartPollerScheduledJob{commandPlumbing}).GetRunner()
 	case stoservertypes.ScheduledJobKindMetadatabackup:
 		return (&metadataBackupScheduledJob{commandPlumbing}).GetRunner()
 	case stoservertypes.ScheduledJobKindVersionupdatecheck:
 		return (&versionUpdateCheckScheduledJob{commandPlumbing}).GetRunner()
+	case stoservertypes.ScheduledJobKindReconcilablereplicationpolicies:
+		return (&reconcileReplicationPoliciesScheduledJob{commandPlumbing}).GetRunner()
 	// case "user.cmd":
 	// case "user.docker":
 	default:

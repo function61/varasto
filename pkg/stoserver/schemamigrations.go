@@ -84,6 +84,7 @@ func migrate(schemaVersionInDB uint32, tx *bbolt.Tx) error {
 		4: from4to5,
 		5: from5to6,
 		6: from6to7,
+		7: from7to8,
 	}[schemaVersionInDB]
 	if !found {
 		return fmt.Errorf(
@@ -263,6 +264,11 @@ func from6to7(tx *bbolt.Tx) error {
 
 		return stodb.IntegrityVerificationJobRepository.Update(job, tx)
 	}, tx)
+}
+
+// Adds the scheduled job for discovering replication-policy problems.
+func from7to8(tx *bbolt.Tx) error {
+	return stodb.ScheduledJobRepository.Update(stodb.ScheduledJobReconcilereplicationpolicies(), tx)
 }
 
 func integrityVerificationIssuesFromLegacyReport(report string) []stotypes.IntegrityVerificationIssue {
