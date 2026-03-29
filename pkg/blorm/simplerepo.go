@@ -1,6 +1,7 @@
 package blorm
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 
@@ -123,6 +124,10 @@ func (r *SimpleRepository) EachFrom(from []byte, fn func(record any) error, tx *
 
 		if err := msgpack.Codec.Unmarshal(value, record); err != nil {
 			return fmt.Errorf("repo[%s] record[%s]: %v", r.bucketName, key, err)
+		}
+
+		if idExpected := r.idExtractor(record); !bytes.Equal(key, idExpected) {
+			return fmt.Errorf("repo[%s] record[%x]: DISCREPANCY: id expected %x", r.bucketName, key, idExpected)
 		}
 
 		if err := fn(record); err != nil {
