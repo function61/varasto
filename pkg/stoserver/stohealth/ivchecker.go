@@ -28,13 +28,13 @@ func (h *lastIvJob) CheckHealth() (*stoservertypes.Health, error) {
 	}
 	defer func() { ignoreError(tx.Rollback()) }()
 
-	newest := time.Time{}
+	newestJob := (*stotypes.IntegrityVerificationJob)(nil)
 
 	if err := stodb.IntegrityVerificationJobRepository.Each(func(record any) error {
 		job := record.(*stotypes.IntegrityVerificationJob)
 
-		if job.Completed.After(newest) {
-			newest = job.Completed
+		if newestJob == nil || job.Completed.After(newestJob.Completed) {
+			newestJob = job
 		}
 
 		return nil
@@ -42,27 +42,31 @@ func (h *lastIvJob) CheckHealth() (*stoservertypes.Health, error) {
 		return nil, err
 	}
 
-	since := time.Since(newest)
+	mkHealth := func(status stoservertypes.HealthStatus, description string) (*stoservertypes.Health, error) {
+		return NewStaticHealthNode(
+			"File integrity verification",
+			status,
+			description,
+			stoservertypes.HealthKindVolumeIntegrity.Ptr(),
+		).CheckHealth()
+	}
 
-	status := func() stoservertypes.HealthStatus {
-		day := 24 * time.Hour // naive
+	if newestJob == nil {
+		return mkHealth(stoservertypes.HealthStatusWarn, "Integrity has never been verified")
+	}
 
-		switch {
-		case since > 30*day:
-			return stoservertypes.HealthStatusFail
-		case since > 14*day:
-			return stoservertypes.HealthStatusWarn
-		default:
-			return stoservertypes.HealthStatusPass
-		}
-	}()
+	since := time.Since(newestJob.Completed)
 
-	return NewStaticHealthNode(
-		"File integrity verification",
-		status,
-		sinceHumanReadable(since),
-		stoservertypes.HealthKindVolumeIntegrity.Ptr(),
-	).CheckHealth()
+	day := 24 * time.Hour // naive
+
+	switch {
+	case since > 30*day:
+		return mkHealth(stoservertypes.HealthStatusFail, sinceHumanReadable(since))
+	case since > 14*day:
+		return mkHealth(stoservertypes.HealthStatusWarn, sinceHumanReadable(since))
+	default:
+		return mkHealth(stoservertypes.HealthStatusPass, sinceHumanReadable(since))
+	}
 }
 
 func sinceHumanReadable(since time.Duration) string {
