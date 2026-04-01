@@ -764,10 +764,14 @@ export default class VolumesAndMountsPage extends React.Component<
 									) : null}
 								</td>
 								<td>
-									{status.Progress === 100 ? (
+									{status.Progress >= 100 ? (
 										'Realtime'
 									) : (
-										<ProgressBar progress={status.Progress} colour="warning" />
+										<ProgressBar
+											progress={status.Progress}
+											colour="warning"
+											decimals={2}
+										/>
 									)}
 								</td>
 							</tr>

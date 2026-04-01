@@ -204,7 +204,7 @@ func (m *metricsController) collectMetrics(conf *ServerConfig, db *bbolt.DB) err
 		constMetrics.Observe(volMetrics.spaceFree, float64(vol.Quota-vol.BlobSizeTotal), now)
 
 		if ctrl, has := conf.ReplicationControllers[vol.ID]; has {
-			constMetrics.Observe(volMetrics.replicationProgress, float64(ctrl.Progress())/100, now)
+			constMetrics.Observe(volMetrics.replicationProgress, ctrl.Progress()/100, now)
 		}
 
 		// TODO: filter out old SMART reports

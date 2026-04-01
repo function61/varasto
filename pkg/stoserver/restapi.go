@@ -862,7 +862,7 @@ func (h *handlers) GetReplicationStatuses(rctx *httpauth.RequestContext, w http.
 	for _, vol := range dbObjects {
 		controller, hasController := h.conf.ReplicationControllers[vol.ID]
 
-		makeStat := func(progress int, err *string) stoservertypes.ReplicationStatus {
+		makeStat := func(progress float64, err *string) stoservertypes.ReplicationStatus {
 			return stoservertypes.ReplicationStatus{
 				Error:    err,
 				Progress: progress,

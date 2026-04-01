@@ -211,8 +211,8 @@ func healthVolReplication(
 			return volReplHealth.Fail(err.Error()), nil
 		}
 
-		if replicationProgress != 100 {
-			return volReplHealth.Warn(fmt.Sprintf("Progress at %d %%", replicationProgress)), nil
+		if replicationProgress < 100 {
+			return volReplHealth.Warn(fmt.Sprintf("Progress at %.2f %%", replicationProgress)), nil
 		} else {
 			return volReplHealth.Pass("Realtime"), nil
 		}
