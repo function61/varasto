@@ -419,9 +419,18 @@ func encryptAndCompressBlob(
 	ref stotypes.BlobRef,
 	maybeCompressible bool,
 ) (*blobResult, error) {
-	content, err := io.ReadAll(contentReader)
+	const (
+		// go over the limit so we can detect oversized inputs (as opposed to silent truncation)
+		maxUploadSize = stotypes.BlobSize + 1
+	)
+
+	content, err := io.ReadAll(io.LimitReader(contentReader, maxUploadSize))
 	if err != nil {
 		return nil, err
+	}
+
+	if len(content) > stotypes.BlobSize {
+		return nil, errors.New("blob is over the size limit")
 	}
 
 	contentMaybeCompressed := content

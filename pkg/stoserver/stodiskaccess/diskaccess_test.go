@@ -402,6 +402,16 @@ func TestTryMountIncorrectVolume(t *testing.T) {
 	assert.Assert(t, test.diskAccess.Mount(ctx, 2, secondBlobStore.uuid, secondBlobStore, false) == nil)
 }
 
+func TestWriteOversizedBlob(t *testing.T) {
+	tooManyBytes := make([]byte, stotypes.BlobSize+1)
+
+	// incorrect ref, but won't be validated before blob processing should reject oversize content
+	ref, _ := stotypes.BlobRefFromHex(sha256OfQuickBrownFox)
+
+	err := setupDefault().diskAccess.WriteBlob(context.Background(), 1, "dummyCollId", *ref, bytes.NewReader(tooManyBytes), true)
+	assert.EqualString(t, err.Error(), "blob is over the size limit")
+}
+
 func TestVolumeDescriptorRef(t *testing.T) {
 	assert.Equal(t, volumeDescriptorRef.AsHex(), "0000000000000000000000000000000000000000000000000000000000000000")
 }
