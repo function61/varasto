@@ -146,7 +146,7 @@ func configureClientConfig(authToken string) error {
 		ServerAddr:                "https://localhost",
 		AuthToken:                 authToken,
 		FuseMountPath:             "/mnt/varasto/stofuse/varasto",
-		TLSInsecureSkipValidation: true, // localhost doesn't have MITM risk
+		TLSInsecureSkipValidation: true, // localhost doesn't have MITM risk. Codex made good point of user changing server addr but forgetting to make this false.
 	}
 
 	confPath, err := stoclient.ConfigFilePath()
