@@ -31,12 +31,11 @@ type replicationStats struct {
 
 type Controller struct {
 	toVolumeID int
-	// Stored as basis points (0..10000) to preserve two decimals with atomic int ops.
-	progressBps *atomicInt32
-	logger      *slog.Logger
-	db          *bbolt.DB
-	diskAccess  *stodiskaccess.Controller
-	stats       replicationStats
+	progress   *atomicInt32
+	logger     *slog.Logger
+	db         *bbolt.DB
+	diskAccess *stodiskaccess.Controller
+	stats      replicationStats
 }
 
 // returns controller API and a function you must call (maybe in a separate goroutine) to run the logic
@@ -48,11 +47,11 @@ func New(
 	start func(fn func(context.Context) error),
 ) *Controller {
 	c := &Controller{
-		toVolumeID:  toVolumeID,
-		progressBps: newAtomicInt32(0),
-		logger:      logger,
-		db:          db,
-		diskAccess:  diskAccess,
+		toVolumeID: toVolumeID,
+		progress:   newAtomicInt32(0),
+		logger:     logger,
+		db:         db,
+		diskAccess: diskAccess,
 	}
 
 	start(func(ctx context.Context) error { return c.run(ctx) })
@@ -60,8 +59,8 @@ func New(
 	return c
 }
 
-func (c *Controller) Progress() float64 {
-	return float64(c.progressBps.Get()) / 100.0
+func (c *Controller) Progress() int {
+	return int(c.progress.Get())
 }
 
 // reports if the controller is having any errors
@@ -159,12 +158,12 @@ func (c *Controller) discoverAndRunReplicationJobs(
 		// our database is btree so iteration of blobs is sorted, and keys are hashes
 		// with random distribution, so we can estimate progress by looking at first
 		// 16 bits of hash
-		c.progressBps.Set(int32(float64(binary.BigEndian.Uint16(job.Ref[0:2])) / 65536.0 * 10000.0))
+		c.progress.Set(int32(float64(binary.BigEndian.Uint16(job.Ref[0:2])) / 65536.0 * 100.0))
 	}
 
-	// if we didn't find any jobs there'd be no progress update call from the above loop
+	// if we didn't find any jobs there'd be no `progress.Set()` call from the above loop
 	if bytes.Equal(nextContinueToken, stodb.StartFromFirst) {
-		c.progressBps.Set(10000)
+		c.progress.Set(100)
 	}
 
 	return nextContinueToken, nil
