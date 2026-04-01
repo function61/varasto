@@ -227,8 +227,8 @@
 		"crudNature": "update",
 		"title": "Migrate data to another volume",
 		"info": [
-			"This doesn't mean strictly 'copy data from volume A to volume B' - but more exactly 'copy data that exists in volume A to volume B', i.e. if A's data also exists in C, then both B and C can be used for the actual read operations",
-			"In other words, if your disk for volume A breaks, you can use this migrate feature to ensure that what was in A will also be in B (healthy replicas will be used for reads) before you'll decommission volume A"
+			"This doesn't mean strictly 'copy data from volume A to volume B' - but more exactly 'copy data that exists in volume A to volume B', i.e. if A's data also exists in C, then both B and C can be used as the copy source",
+			"In other words, if your disk for volume A breaks, you can use this migrate feature to ensure that what was in A will also be in B (data will be copied from healthy replicas) before you'll decommission volume A"
 		],
 		"fields": [
 			{ "key": "From", "type": "integer", "hideIfDefaultValue": true },
