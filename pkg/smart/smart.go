@@ -41,7 +41,7 @@ func SmartCtlViaDockerBackend(device string) ([]byte, error) {
 		"-t",
 		"--privileged",
 		"-v", "/dev:/dev:ro",
-		"joonas/smartmontools:20191015",
+		"joonas/smartmontools@sha256:4b2ebaf1c9d6fe8a5e6e0e1c9a61691ebb7018ff19ef17d26777f8c63ed56f8f", // tag `20191015`
 		"smartctl",
 		"--json",
 		"--all",
