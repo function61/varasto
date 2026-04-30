@@ -9,6 +9,7 @@ Choose a naming scheme for your volumes
 You can name your volumes anything you like - a few examples:
 
 - Your favourite TV show characters (I used Futurama)
+- https://www.fantasynamegenerators.com/code-names.php
 - "Disk A", "Disk B", ... etc.
 - Disk serial number
 

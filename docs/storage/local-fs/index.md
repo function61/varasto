@@ -70,7 +70,7 @@ NOTE: Many of the commands might need `$ sudo` prefix.
 If your drive isn't already partitioned (or you want to inspect the partition table):
 
 ```bash
-$ fdisk /dev/sdn
+fdisk /dev/sdX
 ```
 
 (FIXME: you probably need to use gdisk, since fdisk by default tried to give me partition with 2 TB size for a 16+ TB disk:
@@ -84,7 +84,7 @@ Recovery situations are always easier the more standard your setup is.
 ### Format the partition for ext4
 
 ```bash
-$ mkfs.ext4 -L wernstrom -m 1 /dev/sdn1
+mkfs.ext4 -L wernstrom -m 1 /dev/sdX1
 ```
 
 The `-m` sets [reserved blocks](https://wiki.archlinux.org/index.php/Ext4#Reserved_blocks)
@@ -120,11 +120,33 @@ LABEL=amy            /mnt/varasto/amy        ext4 defaults,nofail,noatime  0  1
 LABEL=wernstrom      /mnt/varasto/wernstrom  ext4 defaults,nofail,noatime  0  1
 ```
 
+OR create systemd mount unit at `/etc/systemd/system/mnt-varasto-mother\x2dguardian.mount`
+(NOTE: when giving path in shell the `\` needs to be escaped i.e. `\\`. or you could just not use dashes like I did..):
+
+```
+[Mount]
+What=LABEL=mother-guardian
+Where=/mnt/varasto/mother-guardian
+Options=defaults,nofail,noatime
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Then:
+
+```bash
+sudo systemctl enable --now mnt-varasto-mother\\x2dguardian.mount
+```
+
+(NOTE: this will auto-create mount point)
+
+
 ### Mount the new partition
 
 Currently, your block device partition is not mounted:
 
-```bash
+```console
 $ lsblk
 sdn                   8:208  0  10,9T  0 disk
 └─sdn1                8:209  0  10,9T  0 part
@@ -134,7 +156,7 @@ You can either restart your system to see that the auto-mounting (`/etc/fstab`) 
 you can trigger a command to mount all the `fstab-mentioned` partitions now:
 
 
-```bash
+```console
 $ mount --all
 $ lsblk
 sdn                   8:208  0  10,9T  0 disk
@@ -146,7 +168,7 @@ Decide quota for Varasto
 
 Varasto allows you to manage quota for each volume. Find out how much space your partition has:
 
-```bash
+```console
 $ df --block-size=1 /mnt/varasto/wernstrom
 Filesystem          1B-blocks          Used      Available Use% Mounted on
 /dev/sdn1      11904442871808  128673338328 11775769533480   1% /mnt/varasto/wernstrom
@@ -193,6 +215,20 @@ without gaining anything.
 
 !!! tip
     Varasto builds safety on top of unsafe filesystems.
+
+
+Tips and tricks on operating HDDs
+---------------------------------
+
+If you encounter blobs that fail integrity checks and you wish check how broken they are, you can compare health and unhealthy replicas:
+
+https://github.com/function61/varasto/issues/269
+
+you can use `$ cmp --verbose $GOOD_FILE $BAD_FILE` to list out any changes (beware the changed bytes are reported in octal format some silly reason)
+
+from my experience I've found that usually it's a single bit flip from 1 -> 0 in the whole file.
+
+If you just want to compare the CRC32 see [this ticket](https://github.com/function61/varasto/issues/269)
 
 
 More details for nerds

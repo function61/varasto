@@ -7,6 +7,16 @@ example [DigitalOcean Spaces](https://www.digitalocean.com/products/spaces).
 For configuring non-AWS S3 it's not properly documented but there's
 [notes in the ticket](https://github.com/function61/varasto/issues/243#issuecomment-2156688334).
 
+Table:
+
+| provider | bucket example name | access key id | access key secret | endpoint | region |
+|---|---|----|----|----|---|
+| [AWS S3](https://aws.amazon.com/s3/) | - | - | - | - | - |
+| [DigitalOcean Spaces](https://www.digitalocean.com/products/spaces) | `varasto-<yourname>` | DO... | - | ams3.digitaloceanspaces.com | ams3 |
+| [Backblaze](https://www.backblaze.com/cloud-storage) | `varasto-<yourname>` | (hex string) | - | s3.eu-central-003.backblazeb2.com | eu-central-003 |
+
+See [comparison](https://www.s3compare.io/).
+
 
 Create S3 bucket in AWS
 -----------------------
