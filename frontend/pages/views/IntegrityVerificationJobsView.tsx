@@ -118,6 +118,7 @@ export default class IntegrityVerificationJobsView extends React.Component<
 		const rowKey = vol.Uuid + (job ? '-' + job.Id : '');
 
 		if (!job) {
+			// FIXME: does not include volume online check. bug due to missing DRY
 			return (
 				<tr key={rowKey}>
 					<td>{isLatestJob && volumeTechnologyBadge(vol.Technology)}</td>
