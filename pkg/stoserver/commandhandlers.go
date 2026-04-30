@@ -542,6 +542,10 @@ func (c *cHandlers) DirectorySetType(cmd *stoservertypes.DirectorySetType, ctx *
 			return err
 		}
 
+		if _, err := stoservertypes.DirectoryTypeValidate(string(cmd.Type)); err != nil {
+			return err
+		}
+
 		dir.Type = string(cmd.Type)
 
 		return stodb.DirectoryRepository.Update(dir, tx)
