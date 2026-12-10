@@ -53,7 +53,13 @@ type ServerConfigFile struct {
 	DisableMediaScanner          bool   `json:"disable_media_scanner"`
 }
 
-func runServer(ctx context.Context, logger *slog.Logger, logTail *logtee.StringTail, restarter *restartcontroller.Controller) error {
+func runServer(
+	ctx context.Context,
+	logger *slog.Logger,
+	logTail *logtee.StringTail,
+	restarter *restartcontroller.Controller,
+	readOnly bool,
+) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
@@ -70,9 +76,12 @@ func runServer(ctx context.Context, logger *slog.Logger, logTail *logtee.StringT
 	}
 	defer db.Close()
 
-	serverConfig, err := readConfigFromDatabase(ctx, db, serverConfigFile, logger, logTail)
+	serverConfig, err := readConfigFromDatabase(ctx, db, serverConfigFile, logger, logTail, readOnly)
 	if err != nil {
 		return err
+	}
+	if readOnly {
+		logger.Info("server is in blob read-only mode; replication is disabled and subsystems are not started automatically")
 	}
 
 	tasks := taskrunner.New(ctx, slog.Default())
@@ -101,7 +110,7 @@ func runServer(ctx context.Context, logger *slog.Logger, logTail *logtee.StringT
 	serverConfig.MediaScanner = &subsystem{
 		id:        stoservertypes.SubsystemIdMediascanner,
 		httpMount: "/api/mediascanner",
-		enabled:   !serverConfigFile.DisableMediaScanner,
+		enabled:   !readOnly && !serverConfigFile.DisableMediaScanner,
 		controller: childprocesscontroller.New(
 			[]string{os.Args[0], "server", stomediascanner.Verb, "--addr", "unix://" + mediascannerSockAddr},
 			"Media scanner",
@@ -209,15 +218,17 @@ func runServer(ctx context.Context, logger *slog.Logger, logTail *logtee.StringT
 	}
 
 	for _, mount := range serverConfig.ClusterWideMounts {
-		// one might disable this during times of massive data ingestion to lessen the read
-		// pressure from the initial disk the blobs land on
+		if readOnly {
+			continue
+		}
+
+		// Pause replication during heavy ingestion to reduce pressure on the initial volume.
 		if serverConfigFile.DisableReplicationController {
 			logger.Info("skipping replication for mount (replication explicitly disabled)", "volume", mount.Volume)
 			continue
 		}
 
-		// do not start replication controllers for volumes whose mounts are not online
-		// (the mounts from DB express desired state while disk access controller expresses actual state)
+		// The DB lists desired mounts; only start workers for mounts that are online.
 		if !serverConfig.DiskAccess.IsMounted(mount.Volume) {
 			logger.Info("skipping replication for non-online mount", "volume", mount.Volume)
 			continue
@@ -283,6 +294,7 @@ type subsystem struct {
 
 type ServerConfig struct {
 	File                   ServerConfigFile
+	blobStoresReadOnly     bool
 	SelfNodeID             string
 	SelfNodeSmartBackend   stoservertypes.SmartBackend
 	ClusterWideMounts      map[int]stotypes.VolumeMount
@@ -305,6 +317,7 @@ func readConfigFromDatabase(
 	scf *ServerConfigFile,
 	logger *slog.Logger,
 	logTail *logtee.StringTail,
+	readOnly bool,
 ) (*ServerConfig, error) {
 	tx, err := db.Begin(false)
 	if err != nil {
@@ -363,8 +376,8 @@ func readConfigFromDatabase(
 			return nil, err
 		}
 
-		// this always succeeds (does not check connectivity to underlying storage yet)
-		originalDriver, err := getDriver(*volume, mount, logger)
+		// Constructing the driver does not check connectivity to the store.
+		originalDriver, err := getDriver(*volume, mount, logger, readOnly)
 		if err != nil {
 			return nil, err
 		}
@@ -397,6 +410,7 @@ func readConfigFromDatabase(
 
 	return &ServerConfig{
 		File:                   *scf,
+		blobStoresReadOnly:     readOnly,
 		SelfNodeID:             selfNode.ID,
 		SelfNodeSmartBackend:   selfNode.SmartBackend,
 		ClusterWideMounts:      clusterWideMountsMapped,
@@ -411,17 +425,39 @@ func readConfigFromDatabase(
 	}, nil
 }
 
-func getDriver(volume stotypes.Volume, mount stotypes.VolumeMount, logger *slog.Logger) (blobstore.Driver, error) {
-	switch stoservertypes.VolumeDriverKindExhaustive42cc85(mount.Driver) {
-	case stoservertypes.VolumeDriverKindLocalFs:
-		return localfsblobstore.New(volume.UUID, mount.DriverOpts, logger.With("subsystem", "blobdriver/localfs")), nil
-	case stoservertypes.VolumeDriverKindAwsS3:
-		return s3blobstore.New(mount.DriverOpts, logger.With("subsystem", "blobdriver/s3"))
-	case stoservertypes.VolumeDriverKindGoogledrive:
-		return googledriveblobstore.New(mount.DriverOpts, logger.With("subsystem", "blobdriver/googledrive"))
-	default:
-		return nil, fmt.Errorf("unsupported volume driver: %s", mount.Driver)
+func getDriver(
+	volume stotypes.Volume,
+	mount stotypes.VolumeMount,
+	logger *slog.Logger,
+	readOnly bool,
+) (blobstore.Driver, error) {
+	driver, err := func() (blobstore.Driver, error) {
+		switch stoservertypes.VolumeDriverKindExhaustive42cc85(mount.Driver) {
+		case stoservertypes.VolumeDriverKindLocalFs:
+			return localfsblobstore.New(
+				volume.UUID,
+				mount.DriverOpts,
+				logger.With("subsystem", "blobdriver/localfs")), nil
+		case stoservertypes.VolumeDriverKindAwsS3:
+			return s3blobstore.New(
+				mount.DriverOpts,
+				logger.With("subsystem", "blobdriver/s3"))
+		case stoservertypes.VolumeDriverKindGoogledrive:
+			return googledriveblobstore.New(
+				mount.DriverOpts,
+				logger.With("subsystem", "blobdriver/googledrive"))
+		default:
+			return nil, fmt.Errorf("unsupported volume driver: %s", mount.Driver)
+		}
+	}()
+	if err != nil {
+		return nil, err
 	}
+	if readOnly {
+		// Wrap before the driver can be mounted or used to initialize a volume.
+		return blobstore.ReadOnly(driver), nil
+	}
+	return driver, nil
 }
 
 func readServerConfigFile() (*ServerConfigFile, error) {

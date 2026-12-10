@@ -42,11 +42,11 @@ type volumeDescriptor struct {
 
 func New(metadataStore MetadataStore) *Controller {
 	return &Controller{
-		metadataStore,
-		map[int]blobstore.Driver{},
-		map[int]bool{},
-		map[int]int{},
-		syncutil.NewMutexMap(),
+		metadataStore:  metadataStore,
+		mountedDrivers: map[int]blobstore.Driver{},
+		cloudVolumes:   map[int]bool{},
+		routingCosts:   map[int]int{},
+		writingBlobs:   syncutil.NewMutexMap(),
 	}
 }
 
@@ -180,7 +180,7 @@ func (d *Controller) WriteBlobNoVerify(
 	}
 
 	if err := driver.RawStore(ctx, ref, bytes.NewReader(blobEncrypted.CiphertextMaybeCompressed)); err != nil {
-		return fmt.Errorf("storing blob into volume %d failed: %v", volumeID, err)
+		return fmt.Errorf("storing blob into volume %d failed: %w", volumeID, err)
 	}
 
 	meta := &BlobMeta{

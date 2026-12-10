@@ -402,6 +402,72 @@ func TestTryMountIncorrectVolume(t *testing.T) {
 	assert.Assert(t, test.diskAccess.Mount(ctx, 2, secondBlobStore.uuid, secondBlobStore, false) == nil)
 }
 
+func TestReadOnlyBlocksBlobMutations(t *testing.T) {
+	const content = "The quick brown fox jumps over the lazy dog"
+	ctx := context.Background()
+	test := setupDefault()
+	ref, err := stotypes.BlobRefFromHex(sha256OfQuickBrownFox)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := test.diskAccess.WriteBlob(ctx, 1, "collection", *ref, strings.NewReader(content), true); err != nil {
+		t.Fatal(err)
+	}
+	target := createVolume("replication-target", 20)
+	if err := mount(2, target, test.diskAccess); err != nil {
+		t.Fatal(err)
+	}
+	readOnly := New(test.testDBAccess)
+	if err := readOnly.Mount(ctx, 1, test.blobStorage.uuid, blobstore.ReadOnly(test.blobStorage), false); err != nil {
+		t.Fatal(err)
+	}
+	if err := readOnly.Mount(ctx, 2, target.uuid, blobstore.ReadOnly(target), false); err != nil {
+		t.Fatal(err)
+	}
+
+	uninitialized := createVolume("uninitialized", 10)
+	newContent := "a new blob"
+	newRef, err := stotypes.BlobRefFromHex(sha256Hex([]byte(newContent)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		name string
+		run  func() error
+	}{
+		{"write blob", func() error {
+			return readOnly.WriteBlob(ctx, 1, "collection", *newRef, strings.NewReader(newContent), false)
+		}},
+		{"write unverified blob", func() error {
+			return readOnly.WriteBlobNoVerify(ctx, 1, "collection", *newRef, strings.NewReader(newContent), false)
+		}},
+		{"replicate", func() error { return readOnly.Replicate(ctx, 1, 2, *ref) }},
+		{"delete", func() error { return readOnly.Delete(ctx, *ref, 1) }},
+		{"initialize volume", func() error {
+			return readOnly.Initialize(ctx, uninitialized.uuid, blobstore.ReadOnly(uninitialized))
+		}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := tt.run(); !errors.Is(err, blobstore.ErrReadOnly) {
+				t.Fatalf("want ErrReadOnly, got %v", err)
+			}
+		})
+	}
+
+	if _, found := test.blobStorage.files[newRef.AsHex()]; found {
+		t.Error("upload wrote a new blob")
+	}
+	if _, found := target.files[ref.AsHex()]; found {
+		t.Error("replication wrote to the target")
+	}
+	if len(uninitialized.files) != 0 {
+		t.Error("initialization wrote a volume descriptor")
+	}
+	if _, err := readOnly.Scrub(ctx, *ref, 1); err != nil {
+		t.Fatalf("existing blob must remain intact and readable: %v", err)
+	}
+}
+
 func TestWriteOversizedBlob(t *testing.T) {
 	tooManyBytes := make([]byte, stotypes.BlobSize+1)
 

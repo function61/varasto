@@ -10,14 +10,18 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
+	"github.com/function61/eventkit/command"
 	"github.com/function61/varasto/internal/deprecated/dbconvert"
+	"github.com/function61/varasto/pkg/blobstore"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
+	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/stotypes"
 )
 
-func TestConvertedSeedCanReadAllBlobs(t *testing.T) {
+func TestReadOnlyServerCanReadConvertedSeedAndUpdateMetadata(t *testing.T) {
 	const seedDir = "../../misc/seed-data"
 	ctx := context.Background()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -31,7 +35,7 @@ func TestConvertedSeedCanReadAllBlobs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	if err := db.Update(func(tx *stodb.Tx) error {
 		return stodb.VolumeMountRepository.Each(func(record any) error {
@@ -42,19 +46,26 @@ func TestConvertedSeedCanReadAllBlobs(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	conf, err := readConfigFromDatabase(ctx, db, &ServerConfigFile{DBLocation: path}, logger, nil)
+	conf, err := readConfigFromDatabase(ctx, db, &ServerConfigFile{DBLocation: path}, logger, nil, true)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !conf.blobStoresReadOnly {
+		t.Fatal("configured blob stores must be read-only")
 	}
 	if len(conf.FailedMountNames) != 0 || !conf.DiskAccess.IsMounted(1) || !conf.DiskAccess.IsMounted(2) {
 		t.Fatalf("seed volumes not mounted: %v", conf.FailedMountNames)
 	}
 
 	var blobs []stotypes.Blob
+	var collectionID string
 	keys := map[string][]stotypes.KeyEnvelope{}
 	if err := db.View(func(tx *stodb.Tx) error {
 		if err := stodb.CollectionRepository.Each(func(record any) error {
 			coll := record.(*stotypes.Collection)
+			if collectionID == "" {
+				collectionID = coll.ID
+			}
 			for _, key := range coll.EncryptionKeys {
 				keys[key.KeyID] = coll.EncryptionKeys
 			}
@@ -66,6 +77,14 @@ func TestConvertedSeedCanReadAllBlobs(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	h := &handlers{db: db, conf: conf}
+	req := httptest.NewRequest(http.MethodPut, "/?mtime=0&filename=empty", nil)
+	req.SetPathValue("id", collectionID)
+	resp := httptest.NewRecorder()
+	if file := h.UploadFile(nil, resp, req); file == nil || len(file.BlobRefs) != 0 {
+		t.Fatalf("empty upload requires no blob-store writes: %d %q", resp.Code, resp.Body.String())
+	}
+
 	if len(blobs) != 4 {
 		t.Fatalf("got %d seed blobs, want 4", len(blobs))
 	}
@@ -86,6 +105,55 @@ func TestConvertedSeedCanReadAllBlobs(t *testing.T) {
 		if n != int64(blob.Size) {
 			t.Fatalf("blob %s size mismatch: %d != %d", blob.Ref.AsHex(), n, blob.Size)
 		}
+	}
+
+	blob := blobs[0]
+	volumeID, err := conf.DiskAccess.BestVolumeID(blob.Volumes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmds := &cHandlers{db: db, conf: conf, logger: logger}
+	if err := cmds.VolumeDeleteBlob(&stoservertypes.VolumeDeleteBlob{
+		Id:  volumeID,
+		Ref: blob.Ref.AsHex(),
+	}, &command.Ctx{Ctx: ctx}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.View(func(tx *stodb.Tx) error {
+		updated, err := stodb.Read(tx).Blob(blob.Ref)
+		if err != nil {
+			return err
+		}
+		if slices.Contains(updated.Volumes, volumeID) {
+			t.Error("blob deletion bookkeeping was not saved in SQLite")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conf.DiskAccess.Scrub(ctx, blob.Ref, volumeID); err != nil {
+		t.Fatalf("blob must remain intact on the volume: %v", err)
+	}
+
+	const newVolumeID = 3
+	if err := db.Update(func(tx *stodb.Tx) error {
+		return stodb.VolumeRepository.Update(&stotypes.Volume{ID: newVolumeID, UUID: "uninitialized"}, tx)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	newVolumePath := t.TempDir()
+	if err := cmds.VolumeMountLocal(&stoservertypes.VolumeMountLocal{
+		Id:   newVolumeID,
+		Path: newVolumePath,
+	}, &command.Ctx{Ctx: ctx}); !errors.Is(err, blobstore.ErrReadOnly) {
+		t.Fatalf("mount must not initialize a new volume: %v", err)
+	}
+	entries, err := os.ReadDir(newVolumePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatal("mount wrote to the new volume")
 	}
 }
 

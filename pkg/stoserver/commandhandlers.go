@@ -327,7 +327,7 @@ func (c *cHandlers) mountVolume(
 		}
 
 		// try mounting the volume
-		driver, err := getDriver(*vol, *mountSpec, c.logger)
+		driver, err := getDriver(*vol, *mountSpec, c.logger, c.conf.blobStoresReadOnly)
 		if err != nil {
 			return err
 		}
@@ -341,11 +341,10 @@ func (c *cHandlers) mountVolume(
 				return fmt.Errorf("volume descriptor not found which is unexpected since volume has %d blob(s)", vol.BlobCount)
 			}
 
-			c.logger.Info("initializing volume", "volume", vol.UUID)
-
 			if err := c.conf.DiskAccess.Initialize(ctx.Ctx, vol.UUID, driver); err != nil {
-				return fmt.Errorf("volume initialization failed: %v", err)
+				return fmt.Errorf("volume initialization failed: %w", err)
 			}
+			c.logger.Info("initialized volume", "volume", vol.UUID)
 
 			if err := c.conf.DiskAccess.Mountable(ctx.Ctx, vol.ID, vol.UUID, driver); err != nil {
 				return fmt.Errorf("volume not mountable after successful initialization: %v", err)

@@ -15,10 +15,10 @@ Make `config.json` in the same directory with content:
 }
 ```
 
-Now start the server (you may need to use sudo):
+Now start the server with an explicit blob access mode (you may need to use sudo):
 
 ```console
-$ ./sto server
+$ ./sto server --blob-mode=read-write
 2019/08/02 12:35:04 bootstrap [INFO] generated nodeId: LCb0
 2019/08/02 12:35:04 [INFO] node LCb0 (ver. dev) started
 ```

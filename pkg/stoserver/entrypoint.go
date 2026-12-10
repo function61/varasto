@@ -16,7 +16,12 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func serverMain(ctx context.Context) error {
+const (
+	blobModeReadOnly  = "read-only"
+	blobModeReadWrite = "read-write"
+)
+
+func serverMain(ctx context.Context, readOnly bool) error {
 	// writes to upstream all end up in the sink, but logTail.Snapshot() only
 	// returns the last "capacity" lines
 	logTail := logtee.NewStringTail(50)
@@ -41,19 +46,25 @@ func serverMain(ctx context.Context) error {
 		ctx,
 		func(ctx context.Context) error {
 			// we'll pass restart API to the server so it can request us to restart itself
-			return runServer(ctx, rootLogger, logTail, restartable)
+			return runServer(ctx, rootLogger, logTail, restartable, readOnly)
 		})
 }
 
 func Entrypoint() *cobra.Command {
+	var blobMode string
 	cmd := &cobra.Command{
 		Use:   "server",
 		Short: "Starts the server component",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return serverMain(cmd.Context())
+			readOnly, err := parseBlobMode(blobMode)
+			if err != nil {
+				return err
+			}
+			return serverMain(cmd.Context(), readOnly)
 		},
 	}
+	cmd.Flags().StringVar(&blobMode, "blob-mode", "", "Required blob store access mode: read-only or read-write (SQLite remains writable)")
 
 	cmd.AddCommand(&cobra.Command{
 		Use:   "dbimport",
@@ -79,7 +90,7 @@ func Entrypoint() *cobra.Command {
 			serviceFile := systemdinstaller.Service(
 				"varasto",
 				"Varasto server",
-				systemdinstaller.Args("server"),
+				systemdinstaller.Args("server", "--blob-mode="+blobModeReadWrite),
 				systemdinstaller.Env("HOME", homeDir),
 				systemdinstaller.Docs("https://github.com/function61/varasto", "https://function61.com/"),
 				systemdinstaller.RequireNetworkOnline)
@@ -96,4 +107,15 @@ func Entrypoint() *cobra.Command {
 	cmd.AddCommand(stomediascanner.Entrypoint())
 
 	return cmd
+}
+
+func parseBlobMode(mode string) (bool, error) {
+	switch mode {
+	case blobModeReadOnly:
+		return true, nil
+	case blobModeReadWrite:
+		return false, nil
+	default:
+		return false, errors.New("choose --blob-mode=read-only or --blob-mode=read-write")
+	}
 }

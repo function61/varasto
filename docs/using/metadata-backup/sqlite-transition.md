@@ -30,6 +30,25 @@ The converter's built-in checks passed. No server was started during this
 rehearsal. For a normal cutover from a Bolt database file, skip the backup
 restore step.
 
+## Test a restored database without writing to blob stores
+
+Point `db_location` at the restored **copy**, never at the live production
+database, and start the test server with:
+
+```sh
+sto server --blob-mode=read-only
+```
+
+The test instance can download blobs and run integrity checks, but cannot
+write to blob stores, delete blobs from storage, or initialize volumes.
+Uploads that don't require new blobs can still succeed. Its restored SQLite
+database remains writable, including blob deletion bookkeeping.
+Replication stays off, and the media scanner and FUSE projector don't start
+automatically. You can start them manually; first check that their client
+configuration doesn't point at production. Run the test instance separately
+from production, and use read-only mounts or storage credentials where
+possible as an extra safeguard.
+
 ## Offline cutover
 
 1. Stop the old Varasto server. Keep an offline backup of its database and client configuration.
@@ -45,9 +64,9 @@ restore step.
    temporary copy of the old database if its schema is older than v8. Use a
    local filesystem supporting SQLite locking and hard links.
 3. Set `db_location` in the server configuration to the converted SQLite file
-   and start the new server. For deployments that use a fixed path, stop the
-   server and move the original aside before installing the SQLite file at that
-   path. Ensure the server account can write the database and its directory.
+   and start the new server with `sto server --blob-mode=read-write`. For deployments
+   that use a fixed path, move the original aside before installing the SQLite
+   file at that path. Ensure the server account can write the database and its directory.
    Blob volumes and client configuration do not change.
 4. Verify that collections and volumes are visible and that a stored file can
    be read. Keep the original Bolt database until satisfied. Returning to the

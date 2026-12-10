@@ -15,7 +15,7 @@ VOLUME /varasto-db
 
 ENTRYPOINT ["sto"]
 
-CMD ["server"]
+CMD ["server", "--blob-mode=read-write"]
 
 # uses the client to query the server's health endpoint
 HEALTHCHECK --interval=10s CMD ["sto", "health"]
