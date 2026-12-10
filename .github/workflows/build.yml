@@ -6,9 +6,31 @@ permissions:
   contents: read
 
 jobs:
+  storage-queries:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sqlc-dev/setup-sqlc@v4
+        with:
+          sqlc-version: '1.31.1'
+      - run: |
+          sqlc generate -f pkg/stoserver/stodb/sqlc.yaml
+          test -z "$(git status --porcelain -- pkg/stoserver/stodb/internal/dbsql)"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Test SQLite storage and audit the server's dependencies
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          go test ./pkg/stoserver/... ./internal/deprecated/... ./cmd/sto ./cmd/sto-migrate-old-db
+          deps=$(go list -deps ./cmd/sto)
+          if grep -Eq 'go\.etcd\.io/bbolt|/internal/deprecated/' <<<"$deps"; then
+            echo 'The server binary must not depend on the legacy database.'
+            exit 1
+          fi
   reusable-build:
     # this basically just runs `$ bob build` (for details see https://github.com/function61/turbobob)
     uses: function61/turbobob-action/.github/workflows/build.yml@main
     secrets:
       DOCKER_CREDS: ${{ secrets.DOCKER_CREDS }}
-

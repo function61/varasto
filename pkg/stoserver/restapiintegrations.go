@@ -13,7 +13,6 @@ import (
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/themoviedbapi"
 	"github.com/samber/lo"
-	"go.etcd.io/bbolt"
 )
 
 func (h *handlers) SearchIgdb(rctx *httpauth.RequestContext, w http.ResponseWriter, r *http.Request) *[]stoservertypes.MetadataIgdbGame {
@@ -215,7 +214,7 @@ type tmdbPrimaryKey struct {
 	episode int
 }
 
-func tmdbMovieOrTVEpisodePrimaryKeyForCollection(collectionID string, db *bbolt.DB) (*tmdbPrimaryKey, error) {
+func tmdbMovieOrTVEpisodePrimaryKeyForCollection(collectionID string, db *stodb.DB) (*tmdbPrimaryKey, error) {
 	withErr := func(err error) (*tmdbPrimaryKey, error) { return nil, err }
 
 	tx, err := db.Begin(false)

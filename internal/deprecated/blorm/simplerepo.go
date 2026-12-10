@@ -42,7 +42,7 @@ func (r *SimpleRepository) OpenByPrimaryKey(id []byte, record any, tx *bbolt.Tx)
 
 	data := bucket.Get(id)
 	if data == nil {
-		return fmt.Errorf("repo[%s] record[%s]: %v", r.bucketName, id, ErrNotFound)
+		return fmt.Errorf("repo[%s] record[%s]: %w", r.bucketName, id, ErrNotFound)
 	}
 
 	if err := msgpack.Codec.Unmarshal(data, record); err != nil {

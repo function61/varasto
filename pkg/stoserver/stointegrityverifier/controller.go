@@ -10,20 +10,17 @@ import (
 	"slices"
 	"time"
 
-	"github.com/function61/varasto/pkg/blorm"
+	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stodiskaccess"
 	"github.com/function61/varasto/pkg/stotypes"
-	"go.etcd.io/bbolt"
 )
 
 const errorReportMaxIssues = 128
 
 type Controller struct {
-	db                  *bbolt.DB
+	db                  *stodb.DB
 	runningJobIDs       map[string]context.CancelFunc
 	diskAccess          *stodiskaccess.Controller
-	ivJobRepository     blorm.Repository
-	blobRepository      blorm.Repository
 	resume              chan string
 	stop                chan string
 	stopped             chan string
@@ -49,17 +46,13 @@ func (c *Controller) ListRunningJobs() []string {
 
 // returns controller with threadsafe APIs whose work will be safely executed in a single thread
 func NewController(
-	db *bbolt.DB,
-	ivJobRepository blorm.Repository,
-	blobRepository blorm.Repository,
+	db *stodb.DB,
 	diskAccess *stodiskaccess.Controller,
 	logger *slog.Logger,
 	start func(fn func(context.Context) error),
 ) *Controller {
 	ctrl := &Controller{
 		db:                  db,
-		ivJobRepository:     ivJobRepository,
-		blobRepository:      blobRepository,
 		runningJobIDs:       map[string]context.CancelFunc{},
 		diskAccess:          diskAccess,
 		resume:              make(chan string, 1),
@@ -150,24 +143,18 @@ func (c *Controller) resumeJob(ctx context.Context, jobID string) error {
 	return nil
 }
 
-func (c *Controller) nextBlobsForJob(lastCompletedBlobRef stotypes.BlobRef, limit int) ([]stotypes.Blob, error) {
-	tx, err := c.db.Begin(false)
+func (c *Controller) nextBlobsForJob(ctx context.Context, ref stotypes.BlobRef, limit int, resuming bool) ([]stotypes.Blob, error) {
+	tx, err := c.db.BeginContext(ctx, false)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { ignoreError(tx.Rollback()) }()
 
-	blobs := []stotypes.Blob{}
-
-	return blobs, c.blobRepository.EachFrom([]byte(lastCompletedBlobRef), func(record any) error {
-		blobs = append(blobs, *record.(*stotypes.Blob))
-
-		if len(blobs) >= limit {
-			return blorm.ErrStopIteration
-		}
-
-		return nil
-	}, tx)
+	if resuming {
+		// Old checkpoints may describe a blob whose verification was interrupted.
+		return stodb.Read(tx).BlobsFrom(ref, limit)
+	}
+	return stodb.Read(tx).BlobsAfter(ref, limit)
 }
 
 func (c *Controller) resumeJobWorker(
@@ -177,8 +164,8 @@ func (c *Controller) resumeJobWorker(
 	lastStatusUpdate := time.Now()
 
 	updateJobStatusInDB := func() error {
-		return c.db.Update(func(tx *bbolt.Tx) error {
-			return c.ivJobRepository.Update(job, tx)
+		return c.db.Update(func(tx *stodb.Tx) error {
+			return stodb.IntegrityVerificationJobRepository.Update(job, tx)
 		})
 	}
 	defer func() { ignoreError(updateJobStatusInDB()) }() // to cover all following returns. ignores error
@@ -205,10 +192,10 @@ func (c *Controller) resumeJobWorker(
 
 	batchLimit := 1000
 
+	resuming := true
 	for {
 		// discover next batch
-		// FIXME: this always fetches the last blob of previous batch to the next batch
-		blobBatch, err := c.nextBlobsForJob(job.LastCompletedBlobRef, batchLimit)
+		blobBatch, err := c.nextBlobsForJob(ctx, job.LastCompletedBlobRef, batchLimit, resuming)
 		if err != nil {
 			return err
 		}
@@ -216,6 +203,7 @@ func (c *Controller) resumeJobWorker(
 		if len(blobBatch) == 0 { // completed
 			break
 		}
+		resuming = false
 
 		// verify them
 		for _, blob := range blobBatch {
@@ -297,12 +285,7 @@ func (c *Controller) loadJob(jobID string) (*stotypes.IntegrityVerificationJob, 
 	}
 	defer func() { ignoreError(tx.Rollback()) }()
 
-	job := &stotypes.IntegrityVerificationJob{}
-	if err := c.ivJobRepository.OpenByPrimaryKey([]byte(jobID), job, tx); err != nil {
-		return nil, err
-	}
-
-	return job, nil
+	return stodb.Read(tx).IntegrityVerificationJob(jobID)
 }
 
 func ignoreError(err error) {

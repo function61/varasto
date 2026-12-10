@@ -12,7 +12,6 @@ import (
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/stotypes"
-	"go.etcd.io/bbolt"
 )
 
 type smartPollerScheduledJob struct {
@@ -62,7 +61,7 @@ func scheduledJobRunner(
 func setupScheduledJobs(
 	invoker command.Invoker,
 	eventLog eventlog.Log,
-	db *bbolt.DB,
+	db *stodb.DB,
 	logger *slog.Logger,
 	startScheduler func(fn func(context.Context) error),
 	startSnapshotter func(fn func(context.Context) error),
@@ -126,8 +125,8 @@ func setupScheduledJobs(
 	return schedulerController, nil
 }
 
-func handleSnapshot(db *bbolt.DB, snapshot []scheduler.JobSpec) error {
-	return db.Update(func(tx *bbolt.Tx) error {
+func handleSnapshot(db *stodb.DB, snapshot []scheduler.JobSpec) error {
+	return db.Update(func(tx *stodb.Tx) error {
 		for _, job := range snapshot {
 			dbJob, err := stodb.Read(tx).ScheduledJob(job.ID)
 			if err != nil {

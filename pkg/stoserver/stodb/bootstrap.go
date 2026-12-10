@@ -1,9 +1,11 @@
 package stodb
 
 import (
+	"context"
+	"errors"
 	"fmt"
-	"log/slog"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -13,48 +15,41 @@ import (
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/stotypes"
 	"github.com/function61/varasto/pkg/stoutils"
-	"go.etcd.io/bbolt"
 )
 
-// opens BoltDB database
-func Open(dbLocation string) (*bbolt.DB, error) {
-	return bbolt.Open(dbLocation, 0700, nil)
+// Write the initial client config only after this call successfully seeds a fresh database.
+func OpenForServer(ctx context.Context, location string) (*DB, error) {
+	var client *stotypes.Client
+	db, err := open(ctx, location, func(tx *Tx) error {
+		var err error
+		client, err = seedInitialData(tx)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	if client != nil {
+		if err := configureClientConfig(client.AuthToken); err != nil {
+			_ = db.Close()
+			return nil, fmt.Errorf("database initialized, but could not write client configuration: %w", err)
+		}
+	}
+	return db, nil
 }
 
-func Bootstrap(db *bbolt.DB, logger *slog.Logger) error {
-	bootstrapTimestamp := time.Now()
-
-	logger.Info("first-run of Varasto server; bootstrapping database!")
-
-	tx, err := db.Begin(true)
-	if err != nil {
-		return err
-	}
-	defer func() { ignoreError(tx.Rollback()) }()
-
-	// be extra safe and scan the DB to see that it is totally empty
-	if err := tx.ForEach(func(name []byte, _ *bbolt.Bucket) error {
-		return fmt.Errorf("DB not empty, found bucket: %s", name)
-	}); err != nil {
-		return err
-	}
-
-	if err := BootstrapRepos(tx); err != nil {
-		return err
-	}
-
+func seedInitialData(tx *Tx) (*stotypes.Client, error) {
 	// it'd be dangerous to use os.Hostname() and assume it's resolvable from clients, so
 	// better leave it to the user to configure it explicitly later
 	hostname := "localhost"
 
 	privKeyPem, err := sslca.GenEcP256PrivateKeyPem()
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	certPem, err := sslca.SelfSignedServerCert(hostname, "Varasto self-signed", privKeyPem)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// if we're not inside Docker, we need to use SMART via Docker image because its
@@ -74,9 +69,12 @@ func Bootstrap(db *bbolt.DB, logger *slog.Logger) error {
 		SmartBackend: smartBackend,
 	}
 
-	logger.Info("generated nodeId", "id", newNode.ID)
-
-	systemAuthToken := stoutils.APIKeySecret.New()
+	systemClient := &stotypes.Client{
+		ID:        stoutils.ClientID.New(),
+		Created:   time.Now(),
+		Name:      "System",
+		AuthToken: stoutils.APIKeySecret.New(),
+	}
 
 	rootDir := stotypes.NewDirectory(
 		"root",
@@ -102,12 +100,7 @@ func Bootstrap(db *bbolt.DB, logger *slog.Logger) error {
 			DesiredVolumes: []int{1},
 			MinZones:       1,
 		}, tx),
-		ClientRepository.Update(&stotypes.Client{
-			ID:        stoutils.ClientID.New(),
-			Created:   bootstrapTimestamp,
-			Name:      "System",
-			AuthToken: systemAuthToken,
-		}, tx),
+		ClientRepository.Update(systemClient, tx),
 		ScheduledJobRepository.Update(scheduledJobSeedSmartPoller(), tx),
 		ScheduledJobRepository.Update(scheduledJobSeedMetadataBackup(), tx),
 		ScheduledJobRepository.Update(ScheduledJobSeedVersionUpdateCheck(), tx),
@@ -116,29 +109,12 @@ func Bootstrap(db *bbolt.DB, logger *slog.Logger) error {
 		CfgNodeTLSCertKey.Set(string(privKeyPem), tx),
 	}
 
-	if err := allOk(results); err != nil {
-		return err
-	}
-
-	if err := configureClientConfig(systemAuthToken); err != nil {
-		return err
-	}
-
-	return tx.Commit()
-}
-
-func BootstrapRepos(tx *bbolt.Tx) error {
-	if err := writeSchemaVersionCurrent(tx); err != nil {
-		return err
-	}
-
-	for _, repo := range RepoByRecordType {
-		if err := repo.Bootstrap(tx); err != nil {
-			return err
+	for _, err := range results {
+		if err != nil {
+			return nil, err
 		}
 	}
-
-	return nil
+	return systemClient, nil
 }
 
 func configureClientConfig(authToken string) error {
@@ -154,25 +130,31 @@ func configureClientConfig(authToken string) error {
 		return err
 	}
 
-	exists, err := osutil.ExistsNoLinkFollow(confPath)
-	if err != nil {
+	info, err := os.Lstat(confPath)
+	if err == nil {
+		if info.Mode()&os.ModeSymlink != 0 {
+			// Docker uses a symlink to the stateful volume.
+			return writeConfigToDestinationIfMissing(conf, confPath)
+		}
+		return nil // don't overwrite an existing client config
+	}
+	if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 
-	// config already exists? don't overwrite it..
-	if exists {
-		// .. but if it's a symlink to a non-existent config file then write the target.
-		// at least in our Docker install we have symlink to a stateful volume.
-		return writeConfigToDestinationIfSymlink(conf, confPath)
+	if err := os.MkdirAll(filepath.Dir(confPath), 0700); err != nil {
+		return err
 	}
-
-	return stoclient.WriteConfig(conf)
+	return stoclient.WriteConfigWithPath(conf, confPath)
 }
 
-func writeConfigToDestinationIfSymlink(conf *stoclient.ClientConfig, confPath string) error {
+func writeConfigToDestinationIfMissing(conf *stoclient.ClientConfig, confPath string) error {
 	linkDest, err := os.Readlink(confPath)
 	if err != nil {
-		return nil // maybe it wasn't a link (or some other error.. TODO: currently ignored)
+		return err
+	}
+	if !filepath.IsAbs(linkDest) {
+		linkDest = filepath.Join(filepath.Dir(confPath), linkDest)
 	}
 
 	linkDestExists, err := osutil.Exists(linkDest)
@@ -185,19 +167,6 @@ func writeConfigToDestinationIfSymlink(conf *stoclient.ClientConfig, confPath st
 	}
 
 	return stoclient.WriteConfigWithPath(conf, linkDest)
-}
-
-func allOk(errs []error) error {
-	for _, err := range errs {
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func ignoreError(err error) {
-	// no-op
 }
 
 // if false, we might not be running in Docker (also any error)

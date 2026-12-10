@@ -51,12 +51,10 @@ func (i *qualifiedIndexRef) Equals(other *qualifiedIndexRef) bool {
 		bytes.Equal(i.value, other.value)
 }
 
-// write index entry to DB
 func (i *qualifiedIndexRef) Write(tx *bbolt.Tx) error {
 	return indexBucketRefForWrite(i, tx).Put(i.sortKey, i.value)
 }
 
-// drop index entry from DB
 func (i *qualifiedIndexRef) Drop(tx *bbolt.Tx) error {
 	return indexBucketRefForWrite(i, tx).Delete(i.sortKey)
 }

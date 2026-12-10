@@ -11,10 +11,9 @@ import (
 	"github.com/function61/varasto/pkg/stoserver/storeplication"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/stotypes"
-	"go.etcd.io/bbolt"
 )
 
-func healthForScheduledJobs(tx *bbolt.Tx) stohealth.HealthChecker {
+func healthForScheduledJobs(tx *stodb.Tx) stohealth.HealthChecker {
 	jobsHealth := []stohealth.HealthChecker{}
 
 	jobs := []stotypes.ScheduledJob{}
@@ -198,7 +197,7 @@ func healthSubsystems(subsystems ...*subsystem) stohealth.HealthChecker {
 
 func healthVolReplication(
 	vol *stotypes.Volume,
-	tx *bbolt.Tx,
+	tx *stodb.Tx,
 	conf *ServerConfig,
 ) (stohealth.HealthChecker, error) {
 	volReplHealth := staticHealthBuilder(vol.Label, nil)

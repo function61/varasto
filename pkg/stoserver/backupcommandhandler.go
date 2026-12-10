@@ -6,25 +6,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 
 	"github.com/function61/eventkit/command"
-	"github.com/function61/ubackup/pkg/ubbackup"
 	"github.com/function61/ubackup/pkg/ubconfig"
 	"github.com/function61/ubackup/pkg/ubstorage"
-	"github.com/function61/ubackup/pkg/ubtypes"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
-	"github.com/function61/varasto/pkg/stoserver/stodbimportexport"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
-	"go.etcd.io/bbolt"
 )
 
 const (
 	varastoUbackupServiceID = "varasto"
-)
-
-var (
-	backupInProgress nonBlockingLock
 )
 
 func (c *cHandlers) DatabaseBackupConfigure(cmd *stoservertypes.DatabaseBackupConfigure, ctx *command.Ctx) error {
@@ -57,35 +48,10 @@ func (c *cHandlers) DatabaseBackupConfigure(cmd *stoservertypes.DatabaseBackupCo
 }
 
 func (c *cHandlers) DatabaseBackup(cmd *stoservertypes.DatabaseBackup, ctx *command.Ctx) error {
-	conf, err := ubConfigFromDB(c.db)
-	if err != nil {
-		return err
-	}
-
-	ok, unlock := backupInProgress.TryLock()
-	if !ok {
-		return errors.New("another backup already in progress")
-	}
-	defer unlock()
-
-	backup := ubtypes.BackupForTarget(ubtypes.BackupTarget{
-		ServiceName: varastoUbackupServiceID,
-		TaskID:      fmt.Sprintf("%d", os.Getpid()),
-		Snapshotter: ubtypes.CustomStream(func(snapshotSink io.Writer) error {
-			tx, err := c.db.Begin(false)
-			if err != nil {
-				return err
-			}
-			defer func() { ignoreError(tx.Rollback()) }()
-
-			return stodbimportexport.Export(tx, snapshotSink)
-		}),
-	})
-
-	return ubbackup.BackupAndStore(ctx.Ctx, backup, *conf, c.logger.With("subsystem", "ubackup"))
+	return errors.New("temporarily not implemented")
 }
 
-func ubConfigFromDB(db *bbolt.DB) (*ubconfig.Config, error) {
+func ubConfigFromDB(db *stodb.DB) (*ubconfig.Config, error) {
 	tx, err := db.Begin(false)
 	if err != nil {
 		return nil, err

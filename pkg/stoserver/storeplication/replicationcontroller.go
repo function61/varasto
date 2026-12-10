@@ -2,13 +2,11 @@
 package storeplication
 
 import (
-	"bytes"
 	"context"
 	"encoding/binary"
 	"fmt"
 	"log/slog"
 	"slices"
-	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -16,7 +14,6 @@ import (
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stodiskaccess"
 	"github.com/function61/varasto/pkg/stotypes"
-	"go.etcd.io/bbolt"
 )
 
 type replicationJob struct {
@@ -33,7 +30,7 @@ type Controller struct {
 	toVolumeID int
 	progress   *atomicInt32
 	logger     *slog.Logger
-	db         *bbolt.DB
+	db         *stodb.DB
 	diskAccess *stodiskaccess.Controller
 	stats      replicationStats
 }
@@ -41,7 +38,7 @@ type Controller struct {
 // returns controller API and a function you must call (maybe in a separate goroutine) to run the logic
 func New(
 	toVolumeID int,
-	db *bbolt.DB,
+	db *stodb.DB,
 	diskAccess *stodiskaccess.Controller,
 	logger *slog.Logger,
 	start func(fn func(context.Context) error),
@@ -73,7 +70,7 @@ func (c *Controller) Error() error {
 }
 
 func (c *Controller) run(ctx context.Context) error {
-	continueToken := stodb.StartFromFirst
+	var continueToken []byte
 
 	fiveSeconds := time.NewTicker(5 * time.Second)
 
@@ -89,7 +86,7 @@ func (c *Controller) run(ctx context.Context) error {
 		case <-ctx.Done():
 			return nil
 		case <-fiveSeconds.C:
-			atBeginning := bytes.Equal(continueToken, stodb.StartFromFirst)
+			atBeginning := len(continueToken) == 0
 			if atBeginning { // probably looped to beginning from previously passing it fully ..
 				// .. hence start stats from over
 				c.stats = replicationStats{}
@@ -162,7 +159,7 @@ func (c *Controller) discoverAndRunReplicationJobs(
 	}
 
 	// if we didn't find any jobs there'd be no `progress.Set()` call from the above loop
-	if bytes.Equal(nextContinueToken, stodb.StartFromFirst) {
+	if len(nextContinueToken) == 0 {
 		c.progress.Set(100)
 	}
 
@@ -193,19 +190,17 @@ func (c *Controller) discoverReplicationJobs(continueToken []byte) ([]*replicati
 
 	notAccessiblesEncountered := 0
 
-	nextContinueToken := stodb.StartFromFirst
+	var nextContinueToken []byte
 
-	err = stodb.BlobsPendingReplicationByVolumeIndex.Query(volIDToBytesForIndex(c.toVolumeID), continueToken, func(id []byte) error {
+	err = stodb.Read(tx).EachPendingReplication(c.toVolumeID, continueToken, func(ref stotypes.BlobRef) error {
 		batchLimitHit := len(jobs) == batchLimit
 		notAccessibleLimitHit := notAccessiblesEncountered == notAccessibleLimit
 		if batchLimitHit || notAccessibleLimitHit {
-			nextContinueToken = id
+			nextContinueToken = ref
 
 			c.logger.Info("operating at limit", "batchLimitHit", batchLimitHit, "batchLimit", batchLimit, "notAccessibleLimitHit", notAccessibleLimitHit, "notAccessibleLimit", notAccessibleLimit)
-			return stodb.StopIteration
+			return stodb.ErrStopIteration
 		}
-
-		ref := stotypes.BlobRef(id)
 
 		blob, err := stodb.Read(tx).Blob(ref)
 		if err != nil {
@@ -234,30 +229,13 @@ func (c *Controller) discoverReplicationJobs(continueToken []byte) ([]*replicati
 		})
 
 		return nil
-	}, tx)
+	})
 
 	return jobs, nextContinueToken, err
 }
 
-func HasQueuedWriteIOsForVolume(volID int, tx *bbolt.Tx) (bool, error) {
-	anyQueued := false
-	if err := stodb.BlobsPendingReplicationByVolumeIndex.Query(
-		volIDToBytesForIndex(volID),
-		stodb.StartFromFirst,
-		func(_ []byte) error {
-			anyQueued = true
-			return stodb.StopIteration
-		},
-		tx,
-	); err != nil {
-		return false, err
-	}
-
-	return anyQueued, nil
-}
-
-func volIDToBytesForIndex(volID int) []byte {
-	return []byte(strconv.Itoa(volID))
+func HasQueuedWriteIOsForVolume(volID int, tx *stodb.Tx) (bool, error) {
+	return stodb.Read(tx).HasPendingReplication(volID)
 }
 
 type atomicInt32 struct {

@@ -13,7 +13,6 @@ import (
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/stotypes"
 	"github.com/function61/varasto/pkg/stoutils"
-	"go.etcd.io/bbolt"
 )
 
 func (c *cHandlers) CollectionMoveFilesIntoAnotherCollection(cmd *stoservertypes.CollectionMoveFilesIntoAnotherCollection, ctx *command.Ctx) error {
@@ -25,7 +24,7 @@ func (c *cHandlers) CollectionMoveFilesIntoAnotherCollection(cmd *stoservertypes
 		return err
 	}
 
-	return c.db.Update(func(tx *bbolt.Tx) error {
+	return c.db.Update(func(tx *stodb.Tx) error {
 		collSrc, err := stodb.Read(tx).Collection(cmd.Source)
 		if err != nil {
 			return err
@@ -149,7 +148,7 @@ func (c *cHandlers) CollectionDeleteFiles(cmd *stoservertypes.CollectionDeleteFi
 		return err
 	}
 
-	return c.db.Update(func(tx *bbolt.Tx) error {
+	return c.db.Update(func(tx *stodb.Tx) error {
 		coll, err := stodb.Read(tx).Collection(cmd.Source)
 		if err != nil {
 			return err

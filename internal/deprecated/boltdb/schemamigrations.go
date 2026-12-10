@@ -1,14 +1,18 @@
-package stoserver
+package boltdb
 
 import (
+	"crypto/rand"
+	"errors"
 	"fmt"
 	"log/slog"
-	"strings"
 	"time"
 
+	"github.com/function61/varasto/internal/deprecated/blorm"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
+	"github.com/function61/varasto/pkg/stoserver/stokeystore"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/stotypes"
+	"github.com/function61/varasto/pkg/stoutils"
 	"go.etcd.io/bbolt"
 )
 
@@ -35,43 +39,35 @@ import (
 	Migration: automatic
 */
 
-func validateSchemaVersionAndMigrateIfNeeded(db *bbolt.DB, logger *slog.Logger) error {
-	tx, err := db.Begin(true)
-	if err != nil {
-		return err
-	}
-	defer func() { ignoreError(tx.Rollback()) }()
-
-	if err := validateSchemaVersionAndMigrateIfNeededInternal(tx, logger); err != nil {
-		return err
-	}
-
-	return tx.Commit()
+func Upgrade(db *bbolt.DB, logger *slog.Logger) error {
+	return db.Update(func(tx *bbolt.Tx) error {
+		return upgradeTransaction(tx, logger)
+	})
 }
 
 // returns blorm.ErrBucketNotFound if bootstrap required
-func validateSchemaVersionAndMigrateIfNeededInternal(tx *bbolt.Tx, logger *slog.Logger) error {
+func upgradeTransaction(tx *bbolt.Tx, logger *slog.Logger) error {
 	// the migrations will continue until morale improves
 	for {
-		schemaVersionInDB, err := stodb.ReadSchemaVersion(tx)
+		schemaVersionInDB, err := ReadSchemaVersion(tx)
 		if err != nil {
 			return err
 		}
 
 		// no migration needed (or migrations reached a happy level)
-		if schemaVersionInDB == stodb.CurrentSchemaVersion {
+		if schemaVersionInDB == CurrentSchemaVersion {
 			return nil
 		}
 
 		schemaVersionAfterMigration := schemaVersionInDB + 1
 
-		logger.Info("starting schema migration", "schemaVersionInDB", schemaVersionInDB, "currentDestination", schemaVersionAfterMigration, "finalDestination", stodb.CurrentSchemaVersion)
+		logger.Info("Migrating Bolt schema", "from", schemaVersionInDB, "to", schemaVersionAfterMigration)
 
 		if err := migrate(schemaVersionInDB, tx); err != nil {
 			return err
 		}
 
-		if err := stodb.WriteSchemaVersion(schemaVersionAfterMigration, tx); err != nil {
+		if err := WriteSchemaVersion(schemaVersionAfterMigration, tx); err != nil {
 			return err
 		}
 	}
@@ -102,35 +98,35 @@ func migrate(schemaVersionInDB uint32, tx *bbolt.Tx) error {
 // - volume.Zone
 // - replicationPolicy.Zones = 1
 func from2to3(tx *bbolt.Tx) error {
-	if err := stodb.CollectionRepository.Each(func(record any) error {
+	if err := CollectionRepository.Each(func(record any) error {
 		coll := record.(*stotypes.Collection)
 		coll.ReplicationPolicy = "default"
-		return stodb.CollectionRepository.Update(coll, tx)
+		return CollectionRepository.Update(coll, tx)
 	}, tx); err != nil {
 		return err
 	}
 
-	dir, err := stodb.Read(tx).Directory(stoservertypes.RootFolderId)
+	dir, err := Read(tx).Directory(stoservertypes.RootFolderId)
 	if err != nil {
 		return err
 	}
 	dir.ReplicationPolicy = "default"
-	if err := stodb.DirectoryRepository.Update(dir, tx); err != nil {
+	if err := DirectoryRepository.Update(dir, tx); err != nil {
 		return err
 	}
 
-	if err := stodb.VolumeRepository.Each(func(record any) error {
+	if err := VolumeRepository.Each(func(record any) error {
 		vol := record.(*stotypes.Volume)
 		vol.Zone = "Default"
-		return stodb.VolumeRepository.Update(vol, tx)
+		return VolumeRepository.Update(vol, tx)
 	}, tx); err != nil {
 		return err
 	}
 
-	if err := stodb.ReplicationPolicyRepository.Each(func(record any) error {
+	if err := ReplicationPolicyRepository.Each(func(record any) error {
 		vol := record.(*stotypes.ReplicationPolicy)
 		vol.MinZones = 1
-		return stodb.ReplicationPolicyRepository.Update(vol, tx)
+		return ReplicationPolicyRepository.Update(vol, tx)
 	}, tx); err != nil {
 		return err
 	}
@@ -140,7 +136,7 @@ func from2to3(tx *bbolt.Tx) error {
 
 // add scheduled task: "update check"
 func from3to4(tx *bbolt.Tx) error {
-	return stodb.ScheduledJobRepository.Update(stodb.ScheduledJobSeedVersionUpdateCheck(), tx)
+	return ScheduledJobRepository.Update(stodb.ScheduledJobSeedVersionUpdateCheck(), tx)
 }
 
 // - fill GlobalVersion index for changefeed
@@ -153,7 +149,7 @@ func from4to5(tx *bbolt.Tx) error {
 		return err
 	}
 
-	if err := stodb.CollectionRepository.Each(func(record any) error {
+	if err := CollectionRepository.Each(func(record any) error {
 		coll := record.(*stotypes.Collection)
 
 		move := func(from string, to string) {
@@ -179,12 +175,12 @@ func from4to5(tx *bbolt.Tx) error {
 			coll.GlobalVersion = nextGlobalVersion
 		}
 
-		return stodb.CollectionRepository.Update(coll, tx)
+		return CollectionRepository.Update(coll, tx)
 	}, tx); err != nil {
 		return err
 	}
 
-	return stodb.DirectoryRepository.Each(func(record any) error {
+	return DirectoryRepository.Each(func(record any) error {
 		dir := record.(*stotypes.Directory)
 
 		move := func(from string, to string) {
@@ -211,7 +207,7 @@ func from4to5(tx *bbolt.Tx) error {
 			metaColl.Metadata = dir.Deprecated1
 			dir.Deprecated1 = nil
 
-			if err := stodb.CollectionRepository.Update(metaColl, tx); err != nil {
+			if err := CollectionRepository.Update(metaColl, tx); err != nil {
 				return err
 			}
 		}
@@ -224,12 +220,12 @@ func from4to5(tx *bbolt.Tx) error {
 
 			metaColl.Description = dir.Deprecated2
 
-			if err := stodb.CollectionRepository.Update(metaColl, tx); err != nil {
+			if err := CollectionRepository.Update(metaColl, tx); err != nil {
 				return err
 			}
 		}
 
-		return stodb.DirectoryRepository.Update(dir, tx)
+		return DirectoryRepository.Update(dir, tx)
 	}, tx)
 }
 
@@ -237,7 +233,7 @@ func from5to6(tx *bbolt.Tx) error {
 	oldestKnownTimestamp := time.Now()
 
 	// A key-encryption key must exist before content can be stored.
-	if err := stodb.KeyEncryptionKeyRepository.Each(func(record any) error {
+	if err := KeyEncryptionKeyRepository.Each(func(record any) error {
 		kek := record.(*stotypes.KeyEncryptionKey)
 
 		if kek.Created.Before(oldestKnownTimestamp) {
@@ -249,52 +245,101 @@ func from5to6(tx *bbolt.Tx) error {
 		return err
 	}
 
-	return stodb.DirectoryRepository.Each(func(record any) error {
+	return DirectoryRepository.Each(func(record any) error {
 		dir := record.(*stotypes.Directory)
 		dir.Created = oldestKnownTimestamp
-		return stodb.DirectoryRepository.Update(dir, tx)
+		return DirectoryRepository.Update(dir, tx)
 	}, tx)
 }
 
+// Converts legacy integrity reports to structured issues.
 func from6to7(tx *bbolt.Tx) error {
-	return stodb.IntegrityVerificationJobRepository.Each(func(record any) error {
+	return IntegrityVerificationJobRepository.Each(func(record any) error {
 		job := record.(*stotypes.IntegrityVerificationJob)
-		job.Issues = integrityVerificationIssuesFromLegacyReport(job.Deprecated1)
+		if job.Deprecated1 == "" {
+			return nil
+		}
+		job.Issues = stotypes.IntegrityIssuesFromLegacyReport(job.Deprecated1)
 		job.Deprecated1 = ""
 
-		return stodb.IntegrityVerificationJobRepository.Update(job, tx)
+		return IntegrityVerificationJobRepository.Update(job, tx)
 	}, tx)
 }
 
 // Adds the scheduled job for discovering replication-policy problems.
 func from7to8(tx *bbolt.Tx) error {
-	return stodb.ScheduledJobRepository.Update(stodb.ScheduledJobReconcilereplicationpolicies(), tx)
+	return ScheduledJobRepository.Update(stodb.ScheduledJobReconcilereplicationpolicies(), tx)
 }
 
-func integrityVerificationIssuesFromLegacyReport(report string) []stotypes.IntegrityVerificationIssue {
-	issues := []stotypes.IntegrityVerificationIssue{}
+// These routines implement the historical v4 directory-metadata upgrade
+// without importing the live server and its SQLite-backed handlers.
+func loadAndFillKeyStore(tx *bbolt.Tx) (*stokeystore.Store, error) {
+	keys := stokeystore.New()
+	err := KeyEncryptionKeyRepository.Each(func(record any) error {
+		return keys.RegisterPrivateKey(record.(*stotypes.KeyEncryptionKey).PrivateKey)
+	}, tx)
+	return keys, err
+}
 
-	for _, line := range strings.Split(report, "\n") {
-		if line == "" || isIntegrityVerificationCompletionSummary(line) {
-			continue
-		}
-
-		issue := stotypes.IntegrityVerificationIssue{Problem: line}
-		parts := strings.SplitN(line, " ", 3)
-		if len(parts) == 3 && parts[0] == "blob" {
-			blobRefText := strings.TrimSuffix(parts[1], ":")
-			if blobRef, err := stotypes.BlobRefFromHex(blobRefText); err == nil {
-				issue.Blob = blobRef
-				issue.Problem = strings.TrimPrefix(parts[2], ": ")
-			}
-		}
-
-		issues = append(issues, issue)
+func metaCollForDir(dir *stotypes.Directory, tx *bbolt.Tx, keys *stokeystore.Store) (*stotypes.Collection, error) {
+	if dir.MetaCollection != "" {
+		return Read(tx).Collection(dir.MetaCollection)
 	}
 
-	return issues
-}
+	// Find the effective replication policy, as when creating a collection.
+	parent := dir
+	visited := map[string]bool{}
+	for parent.ReplicationPolicy == "" {
+		if visited[parent.ID] {
+			return nil, fmt.Errorf("cycle in legacy directory hierarchy at %q", parent.ID)
+		}
+		visited[parent.ID] = true
+		var err error
+		parent, err = Read(tx).Directory(parent.Parent)
+		if err != nil {
+			return nil, err
+		}
+	}
+	policy, err := Read(tx).ReplicationPolicy(parent.ReplicationPolicy)
+	if err != nil {
+		return nil, err
+	}
+	if len(policy.DesiredVolumes) == 0 {
+		return nil, fmt.Errorf("replication policy %q has no volumes", policy.ID)
+	}
 
-func isIntegrityVerificationCompletionSummary(line string) bool {
-	return strings.HasPrefix(line, "Completed with ") && strings.HasSuffix(line, " error(s)")
+	fingerprints := []string{}
+	if err := KeyEncryptionKeyRepository.Each(func(record any) error {
+		fingerprints = append(fingerprints, record.(*stotypes.KeyEncryptionKey).Fingerprint)
+		return nil
+	}, tx); err != nil {
+		return nil, err
+	}
+	var dek [32]byte
+	if _, err := rand.Read(dek[:]); err != nil {
+		return nil, err
+	}
+	envelope, err := keys.EncryptDEK(stoutils.EncryptionKeyID.New(), dek[:], fingerprints)
+	if err != nil {
+		return nil, err
+	}
+	collection := &stotypes.Collection{
+		ID:                stoutils.CollectionID.New(),
+		Created:           time.Now(),
+		Directory:         dir.ID,
+		Name:              stoservertypes.StoDirMetaName,
+		ReplicationPolicy: policy.ID,
+		EncryptionKeys:    []stotypes.KeyEnvelope{*envelope},
+		Changesets:        []stotypes.CollectionChangeset{},
+		Metadata:          map[string]string{},
+		Tags:              []string{},
+	}
+	if _, err := Read(tx).Collection(collection.ID); err == nil {
+		return nil, fmt.Errorf("generated already existing collection ID %q", collection.ID)
+	} else if !errors.Is(err, blorm.ErrNotFound) {
+		return nil, err
+	}
+	collection.BumpGlobalVersion()
+	dir.MetaCollection = collection.ID
+	return collection, DirectoryRepository.Update(dir, tx)
 }

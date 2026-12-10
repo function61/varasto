@@ -1,8 +1,11 @@
-This directory contains the persisted data in the first generation format, that we'll
-forever support migrating from, to newer formats.
+This directory contains first-generation Varasto data for development and
+testing the legacy database converter.
 
-These files are intended for Varasto development, testing and ensuring that our migrations
-work from the very first generation of data.
+`varasto.db` is a Bolt schema v2 fixture. `import.sh` converts it to SQLite before
+installing the client configuration and test volumes. Build or obtain
+`sto-migrate-old-db` first, and set `STO_MIGRATE_OLD_DB` if it is not at
+`rel/sto-migrate-old-db_linux-amd64`. The converter refuses to overwrite an existing
+`/tmp/varasto.db`.
 
 The files are:
 

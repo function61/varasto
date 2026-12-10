@@ -18,7 +18,6 @@ import (
 	"github.com/function61/varasto/pkg/stotypes"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"go.etcd.io/bbolt"
 )
 
 type metricsController struct {
@@ -77,7 +76,7 @@ func newMetricsController() *metricsController {
 }
 
 // builds a cancellable metrics collection task that can be given to taskrunner
-func (m *metricsController) Task(conf *ServerConfig, db *bbolt.DB) func(context.Context) error {
+func (m *metricsController) Task(conf *ServerConfig, db *stodb.DB) func(context.Context) error {
 	return func(ctx context.Context) error {
 		metricsCollectionInterval := time.NewTicker(5 * time.Second)
 
@@ -182,7 +181,7 @@ func (m *metricsController) createVolumeMetrics(volUUID string, volLabel string)
 	return vm
 }
 
-func (m *metricsController) collectMetrics(conf *ServerConfig, db *bbolt.DB) error {
+func (m *metricsController) collectMetrics(conf *ServerConfig, db *stodb.DB) error {
 	tx, rollback, err := readTx(db)
 	if err != nil {
 		return err

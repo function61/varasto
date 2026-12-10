@@ -1,0 +1,14 @@
+version: "2"
+sql:
+  - engine: sqlite
+    schema:
+      - migrations/
+      - queries-sqlc-schema.sql
+    queries: queries/
+    gen:
+      go:
+        package: dbsql
+        out: internal/dbsql/
+        # Bulk blob writes reuse statements within a transaction instead of preparing them per row.
+        emit_prepared_queries: true
+        initialisms: ["id", "crc", "json", "tls", "uuid"]

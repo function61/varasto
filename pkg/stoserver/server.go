@@ -26,7 +26,6 @@ import (
 	"github.com/function61/varasto/pkg/blobstore/googledriveblobstore"
 	"github.com/function61/varasto/pkg/blobstore/localfsblobstore"
 	"github.com/function61/varasto/pkg/blobstore/s3blobstore"
-	"github.com/function61/varasto/pkg/blorm"
 	"github.com/function61/varasto/pkg/childprocesscontroller"
 	"github.com/function61/varasto/pkg/frontend"
 	"github.com/function61/varasto/pkg/logtee"
@@ -42,7 +41,6 @@ import (
 	"github.com/function61/varasto/pkg/stotypes"
 	"github.com/function61/varasto/public"
 	"github.com/samber/lo"
-	"go.etcd.io/bbolt"
 )
 
 var (
@@ -66,28 +64,15 @@ func runServer(ctx context.Context, logger *slog.Logger, logTail *logtee.StringT
 		return err // has enough context
 	}
 
-	db, err := stodb.Open(serverConfigFile.DBLocation)
+	db, err := stodb.OpenForServer(ctx, serverConfigFile.DBLocation)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
 
 	serverConfig, err := readConfigFromDatabase(ctx, db, serverConfigFile, logger, logTail)
-	if err != nil { // maybe need bootstrap?
-		// totally unexpected error?
-		if err != blorm.ErrBucketNotFound {
-			return err
-		}
-
-		// was not found error => run bootstrap
-		if err := stodb.Bootstrap(db, logger.With("subsystem", "bootstrap")); err != nil {
-			return err
-		}
-
-		serverConfig, err = readConfigFromDatabase(ctx, db, serverConfigFile, logger, logTail)
-		if err != nil {
-			return err
-		}
+	if err != nil {
+		return err
 	}
 
 	tasks := taskrunner.New(ctx, slog.Default())
@@ -147,8 +132,6 @@ func runServer(ctx context.Context, logger *slog.Logger, logTail *logtee.StringT
 
 	ivController := stointegrityverifier.NewController(
 		db,
-		stodb.IntegrityVerificationJobRepository,
-		stodb.BlobRepository,
 		serverConfig.DiskAccess,
 		logger.With("subsystem", "integrityctrl"),
 		func(run func(context.Context) error) { tasks.Start("integrityctrl", run) })
@@ -316,18 +299,13 @@ type ServerConfig struct {
 	Metrics                *metricsController
 }
 
-// returns blorm.ErrBucketNotFound if bootstrap needed
 func readConfigFromDatabase(
 	ctx context.Context,
-	db *bbolt.DB,
+	db *stodb.DB,
 	scf *ServerConfigFile,
 	logger *slog.Logger,
 	logTail *logtee.StringTail,
 ) (*ServerConfig, error) {
-	if err := validateSchemaVersionAndMigrateIfNeeded(db, logger.With("subsystem", "schemamigration")); err != nil {
-		return nil, err
-	}
-
 	tx, err := db.Begin(false)
 	if err != nil {
 		return nil, err
@@ -469,7 +447,7 @@ func readServerConfigFile() (*ServerConfigFile, error) {
 }
 
 type dbbma struct {
-	db       *bbolt.DB
+	db       *stodb.DB
 	keyStore *stokeystore.Store
 }
 
@@ -481,7 +459,7 @@ func (d *dbbma) QueryBlobExists(ref stotypes.BlobRef) (bool, error) {
 	defer func() { ignoreError(tx.Rollback()) }()
 
 	if _, err := stodb.Read(tx).Blob(ref); err != nil {
-		if errors.Is(err, blorm.ErrNotFound) {
+		if errors.Is(err, stodb.ErrNotFound) {
 			return false, nil
 		}
 
@@ -494,7 +472,7 @@ func (d *dbbma) QueryBlobExists(ref stotypes.BlobRef) (bool, error) {
 func (d *dbbma) QueryCollectionEncryptionKeyForNewBlobs(coll string) (string, []byte, error) {
 	var kenv *stotypes.KeyEnvelope
 
-	if err := d.db.View(func(tx *bbolt.Tx) error {
+	if err := d.db.View(func(tx *stodb.Tx) error {
 		coll, err := stodb.Read(tx).Collection(coll)
 		if err != nil {
 			return fmt.Errorf("collection not found: %v", err)
@@ -524,7 +502,7 @@ func (d *dbbma) QueryBlobCrc32(ref stotypes.BlobRef) ([]byte, error) {
 
 	blob, err := stodb.Read(tx).Blob(ref)
 	if err != nil {
-		if errors.Is(err, blorm.ErrNotFound) {
+		if errors.Is(err, stodb.ErrNotFound) {
 			return nil, os.ErrNotExist
 		}
 
@@ -543,7 +521,7 @@ func (d *dbbma) QueryBlobMetadata(ref stotypes.BlobRef, encryptionKeys []stotype
 
 	blob, err := stodb.Read(tx).Blob(ref)
 	if err != nil {
-		if errors.Is(err, blorm.ErrNotFound) {
+		if errors.Is(err, stodb.ErrNotFound) {
 			return nil, os.ErrNotExist
 		}
 
@@ -619,7 +597,7 @@ func (d *dbbma) WriteBlobCreated(meta *stodiskaccess.BlobMeta, volumeID int) err
 	return tx.Commit()
 }
 
-func (d *dbbma) writeBlobReplicatedInternal(blob *stotypes.Blob, volumeID int, size int64, tx *bbolt.Tx) error {
+func (d *dbbma) writeBlobReplicatedInternal(blob *stotypes.Blob, volumeID int, size int64, tx *stodb.Tx) error {
 	if slices.Contains(blob.Volumes, volumeID) {
 		return fmt.Errorf(
 			"race condition: someone already replicated %s to %d",

@@ -3,6 +3,7 @@ package stoserver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -12,7 +13,6 @@ import (
 	"github.com/function61/varasto/pkg/logtee"
 	"github.com/function61/varasto/pkg/restartcontroller"
 	"github.com/function61/varasto/pkg/stomediascanner"
-	"github.com/function61/varasto/pkg/stoserver/stodbimportexport"
 	"github.com/spf13/cobra"
 )
 
@@ -60,12 +60,7 @@ func Entrypoint() *cobra.Command {
 		Short: "Imports database",
 		Args:  cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
-			scf, err := readServerConfigFile()
-			if err != nil {
-				return err
-			}
-
-			return stodbimportexport.Import(os.Stdin, scf.DBLocation)
+			return errors.New("temporarily not implemented")
 		},
 	})
 

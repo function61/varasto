@@ -6,10 +6,9 @@ import (
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stokeystore"
 	"github.com/function61/varasto/pkg/stotypes"
-	"go.etcd.io/bbolt"
 )
 
-func loadAndFillKeyStore(tx *bbolt.Tx) (*stokeystore.Store, error) {
+func loadAndFillKeyStore(tx *stodb.Tx) (*stokeystore.Store, error) {
 	keks := []stotypes.KeyEncryptionKey{}
 	if err := stodb.KeyEncryptionKeyRepository.Each(stodb.Appender(&keks), tx); err != nil {
 		return nil, err
@@ -29,22 +28,22 @@ func loadAndFillKeyStore(tx *bbolt.Tx) (*stokeystore.Store, error) {
 func copyAndReEncryptDekFromAnotherCollection(
 	dekID string,
 	kekPubKeyFingerprints []string,
-	tx *bbolt.Tx,
+	tx *stodb.Tx,
 	ks *stokeystore.Store,
 ) (*stotypes.KeyEnvelope, error) {
 	var newEnvelope *stotypes.KeyEnvelope
 
 	// search for source collections having this encryption key to see if we
 	// can decrypt the DEK to inject it into another collection
-	if err := stodb.CollectionsByDataEncryptionKeyIndex.Query([]byte(dekID), stodb.StartFromFirst, func(collId []byte) error {
-		sourceColl, err := stodb.Read(tx).Collection(string(collId))
+	if err := stodb.Read(tx).EachCollectionWithDEK(dekID, func(collID string) error {
+		sourceColl, err := stodb.Read(tx).Collection(collID)
 		if err != nil {
 			return err
 		}
 
 		dekEnvelope := stotypes.FindDekEnvelope(dekID, sourceColl.EncryptionKeys)
 		if dekEnvelope == nil {
-			return fmt.Errorf("(should not happen) encryption key envelope not found coll: %s", collId)
+			return fmt.Errorf("(should not happen) encryption key envelope not found coll: %s", collID)
 		}
 
 		dek, err := ks.DecryptDEK(*dekEnvelope)
@@ -59,8 +58,8 @@ func copyAndReEncryptDekFromAnotherCollection(
 			return err
 		}
 
-		return stodb.StopIteration
-	}, tx); err != nil {
+		return stodb.ErrStopIteration
+	}); err != nil {
 		return nil, err
 	}
 

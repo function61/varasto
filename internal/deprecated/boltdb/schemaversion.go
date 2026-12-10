@@ -1,9 +1,10 @@
-package stodb
+package boltdb
 
 import (
 	"encoding/binary"
+	"fmt"
 
-	"github.com/function61/varasto/pkg/blorm"
+	"github.com/function61/varasto/internal/deprecated/blorm"
 	"go.etcd.io/bbolt"
 )
 
@@ -23,7 +24,11 @@ func ReadSchemaVersion(tx *bbolt.Tx) (uint32, error) {
 		return 0, blorm.ErrBucketNotFound
 	}
 
-	schemaVersionInDB := binary.LittleEndian.Uint32(metaBucket.Get(schemaVersionKey))
+	version := metaBucket.Get(schemaVersionKey)
+	if len(version) != 4 {
+		return 0, fmt.Errorf("invalid Bolt schema version (expected 4 bytes, got %d)", len(version))
+	}
+	schemaVersionInDB := binary.LittleEndian.Uint32(version)
 	return schemaVersionInDB, nil
 }
 
@@ -37,8 +42,4 @@ func WriteSchemaVersion(version uint32, tx *bbolt.Tx) error {
 	binary.LittleEndian.PutUint32(schemaVersionInDB, version)
 
 	return metaBucket.Put(schemaVersionKey, schemaVersionInDB)
-}
-
-func writeSchemaVersionCurrent(tx *bbolt.Tx) error {
-	return WriteSchemaVersion(CurrentSchemaVersion, tx)
 }

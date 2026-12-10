@@ -18,7 +18,6 @@ import (
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/stotypes"
 	"github.com/function61/varasto/pkg/themoviedbapi"
-	"go.etcd.io/bbolt"
 )
 
 func (c *cHandlers) CollectionTriggerMediaScan(cmd *stoservertypes.CollectionTriggerMediaScan, ctx *command.Ctx) error {
@@ -65,7 +64,7 @@ func (c *cHandlers) CollectionPullTmdbMetadata(cmd *stoservertypes.CollectionPul
 		}
 	}
 
-	return c.db.Update(func(tx *bbolt.Tx) error {
+	return c.db.Update(func(tx *stodb.Tx) error {
 		collection, err := stodb.Read(tx).Collection(cmd.Collection)
 		if err != nil {
 			return err
@@ -132,7 +131,7 @@ func (c *cHandlers) DirectoryPullTmdbMetadata(cmd *stoservertypes.DirectoryPullT
 		}
 	}
 
-	return c.db.Update(func(tx *bbolt.Tx) error {
+	return c.db.Update(func(tx *stodb.Tx) error {
 		dir, err := stodb.Read(tx).Directory(cmd.Directory)
 		if err != nil {
 			return err
@@ -176,7 +175,7 @@ func (c *cHandlers) CollectionRefreshMetadataAutomatically(cmd *stoservertypes.C
 		return nil // no-op
 	}
 
-	return c.db.Update(func(tx *bbolt.Tx) error {
+	return c.db.Update(func(tx *stodb.Tx) error {
 		firstColl, err := stodb.Read(tx).Collection(collIDs[0])
 		if err != nil {
 			return err
@@ -341,7 +340,7 @@ func (c *cHandlers) CollectionPullIgdbMetadata(cmd *stoservertypes.CollectionPul
 		return err
 	}
 
-	return c.db.Update(func(tx *bbolt.Tx) error {
+	return c.db.Update(func(tx *stodb.Tx) error {
 		coll, err := stodb.Read(tx).Collection(cmd.Collection)
 		if err != nil {
 			return err
@@ -425,7 +424,7 @@ func (c *cHandlers) ConfigSetIgdbApikey(cmd *stoservertypes.ConfigSetIgdbApikey,
 	return c.setConfigValue(stodb.CfgIgdbAPIkey, cmd.Apikey)
 }
 
-func themoviedbapiClient(db *bbolt.DB) (*themoviedbapi.Client, error) {
+func themoviedbapiClient(db *stodb.DB) (*themoviedbapi.Client, error) {
 	tx, err := db.Begin(false)
 	if err != nil {
 		return nil, err
@@ -464,7 +463,7 @@ func decodeTmdbRef(input string) (string, string, error) {
 	}
 }
 
-func igdbClient(db *bbolt.DB) (*igdbapi.Client, error) {
+func igdbClient(db *stodb.DB) (*igdbapi.Client, error) {
 	tx, err := db.Begin(false)
 	if err != nil {
 		return nil, err
@@ -479,7 +478,7 @@ func igdbClient(db *bbolt.DB) (*igdbapi.Client, error) {
 	return igdbapi.New(apikey), nil
 }
 
-func maybeRename(coll *stotypes.Collection, scrubbedName string, tx *bbolt.Tx) error {
+func maybeRename(coll *stotypes.Collection, scrubbedName string, tx *stodb.Tx) error {
 	if coll.Name == scrubbedName {
 		return nil
 	}
@@ -495,7 +494,7 @@ func maybeRename(coll *stotypes.Collection, scrubbedName string, tx *bbolt.Tx) e
 
 // - saves given directory, meta collection is created on-the-fly
 // - possibly created meta collection is not saved
-func metaCollForDir(dir *stotypes.Directory, tx *bbolt.Tx, keyStore *stokeystore.Store) (*stotypes.Collection, error) {
+func metaCollForDir(dir *stotypes.Directory, tx *stodb.Tx, keyStore *stokeystore.Store) (*stotypes.Collection, error) {
 	var metaColl *stotypes.Collection
 
 	if dir.MetaCollection != "" {

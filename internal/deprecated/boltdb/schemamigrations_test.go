@@ -1,4 +1,4 @@
-package stoserver
+package boltdb
 
 import (
 	"log/slog"
@@ -25,11 +25,11 @@ func TestFrom6To7IntegrityVerificationIssues(t *testing.T) {
 		"maximum errors detected; aborting job\n"
 
 	if err := db.Update(func(tx *bbolt.Tx) error {
-		if err := stodb.IntegrityVerificationJobRepository.Bootstrap(tx); err != nil {
+		if err := IntegrityVerificationJobRepository.Bootstrap(tx); err != nil {
 			return err
 		}
 
-		return stodb.IntegrityVerificationJobRepository.Update(&stotypes.IntegrityVerificationJob{
+		return IntegrityVerificationJobRepository.Update(&stotypes.IntegrityVerificationJob{
 			ID:          "job",
 			Deprecated1: legacyReport,
 		}, tx)
@@ -43,7 +43,7 @@ func TestFrom6To7IntegrityVerificationIssues(t *testing.T) {
 
 	if err := db.View(func(tx *bbolt.Tx) error {
 		job := &stotypes.IntegrityVerificationJob{}
-		if err := stodb.IntegrityVerificationJobRepository.OpenByPrimaryKey([]byte("job"), job, tx); err != nil {
+		if err := IntegrityVerificationJobRepository.OpenByPrimaryKey([]byte("job"), job, tx); err != nil {
 			return err
 		}
 
@@ -75,16 +75,16 @@ func TestUpgradeFrom7AddsReconciliationJob(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := db.Update(func(tx *bbolt.Tx) error {
-		if err := stodb.WriteSchemaVersion(7, tx); err != nil {
+		if err := WriteSchemaVersion(7, tx); err != nil {
 			return err
 		}
-		if err := stodb.ScheduledJobRepository.Bootstrap(tx); err != nil {
+		if err := ScheduledJobRepository.Bootstrap(tx); err != nil {
 			return err
 		}
-		if err := stodb.IntegrityVerificationJobRepository.Bootstrap(tx); err != nil {
+		if err := IntegrityVerificationJobRepository.Bootstrap(tx); err != nil {
 			return err
 		}
-		return stodb.IntegrityVerificationJobRepository.Update(&stotypes.IntegrityVerificationJob{
+		return IntegrityVerificationJobRepository.Update(&stotypes.IntegrityVerificationJob{
 			ID:     "verification",
 			Issues: []stotypes.IntegrityVerificationIssue{{Blob: ref, Problem: "read failed"}},
 		}, tx)
@@ -92,12 +92,12 @@ func TestUpgradeFrom7AddsReconciliationJob(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := validateSchemaVersionAndMigrateIfNeeded(db, slog.Default()); err != nil {
+	if err := Upgrade(db, slog.Default()); err != nil {
 		t.Fatal(err)
 	}
 
 	if err := db.View(func(tx *bbolt.Tx) error {
-		version, err := stodb.ReadSchemaVersion(tx)
+		version, err := ReadSchemaVersion(tx)
 		if err != nil {
 			return err
 		}
@@ -105,7 +105,7 @@ func TestUpgradeFrom7AddsReconciliationJob(t *testing.T) {
 
 		want := stodb.ScheduledJobReconcilereplicationpolicies()
 		var scheduled stotypes.ScheduledJob
-		if err := stodb.ScheduledJobRepository.OpenByPrimaryKey([]byte(want.ID), &scheduled, tx); err != nil {
+		if err := ScheduledJobRepository.OpenByPrimaryKey([]byte(want.ID), &scheduled, tx); err != nil {
 			return err
 		}
 		assert.Equal(t, scheduled.Kind, want.Kind)
@@ -113,7 +113,7 @@ func TestUpgradeFrom7AddsReconciliationJob(t *testing.T) {
 		assert.Equal(t, scheduled.Enabled, want.Enabled)
 
 		var verification stotypes.IntegrityVerificationJob
-		if err := stodb.IntegrityVerificationJobRepository.OpenByPrimaryKey([]byte("verification"), &verification, tx); err != nil {
+		if err := IntegrityVerificationJobRepository.OpenByPrimaryKey([]byte("verification"), &verification, tx); err != nil {
 			return err
 		}
 		assert.Equal(t, len(verification.Issues), 1)

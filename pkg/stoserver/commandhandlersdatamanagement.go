@@ -15,7 +15,6 @@ import (
 	"github.com/function61/varasto/pkg/stotypes"
 	"github.com/function61/varasto/pkg/stoutils"
 	"github.com/samber/lo"
-	"go.etcd.io/bbolt"
 )
 
 type ReconciliationCompletionReport struct {
@@ -51,7 +50,7 @@ func NewReconciliationCompletionReport() *ReconciliationCompletionReport {
 }
 
 func (c *cHandlers) VolumeDecommission(cmd *stoservertypes.VolumeDecommission, ctx *command.Ctx) error {
-	return c.db.Update(func(tx *bbolt.Tx) error {
+	return c.db.Update(func(tx *stodb.Tx) error {
 		vol, err := stodb.Read(tx).Volume(cmd.Id)
 		if err != nil {
 			return err
@@ -120,7 +119,7 @@ func (c *cHandlers) VolumeRemoveQueuedReplications(cmd *stoservertypes.VolumeRem
 	totalBlobs := 0
 	removed := 0
 
-	if err := c.db.Update(func(tx *bbolt.Tx) error {
+	if err := c.db.Update(func(tx *stodb.Tx) error {
 		return stodb.BlobRepository.Each(func(record any) error {
 			blob := record.(*stotypes.Blob)
 
@@ -154,7 +153,7 @@ func (c *cHandlers) VolumeRemoveQueuedReplications(cmd *stoservertypes.VolumeRem
 }
 
 func (c *cHandlers) VolumeMarkDataLost(cmd *stoservertypes.VolumeMarkDataLost, ctx *command.Ctx) error {
-	return c.db.Update(func(tx *bbolt.Tx) error {
+	return c.db.Update(func(tx *stodb.Tx) error {
 		volToPurge, err := stodb.Read(tx).Volume(cmd.Id)
 		if err != nil {
 			return err
@@ -209,7 +208,7 @@ func (c *cHandlers) VolumeDeleteBlob(cmd *stoservertypes.VolumeDeleteBlob, ctx *
 		return err
 	}
 
-	return c.db.Update(func(tx *bbolt.Tx) error {
+	return c.db.Update(func(tx *stodb.Tx) error {
 		volToRemoveFrom, err := stodb.Read(tx).Volume(cmd.Id)
 		if err != nil {
 			return err
@@ -253,7 +252,7 @@ func (c *cHandlers) VolumeDeleteBlob(cmd *stoservertypes.VolumeDeleteBlob, ctx *
 func (c *cHandlers) DatabaseReconcileReplicationPolicy(cmd *stoservertypes.DatabaseReconcileReplicationPolicy, ctx *command.Ctx) error {
 	collIDs := *cmd.Collections
 
-	if err := c.db.Update(func(tx *bbolt.Tx) error {
+	if err := c.db.Update(func(tx *stodb.Tx) error {
 		volumeByID, err := buildVolumeByIDLookup(tx)
 		if err != nil {
 			return err
@@ -328,7 +327,7 @@ func (c *cHandlers) DatabaseReconcileReplicationPolicy(cmd *stoservertypes.Datab
 }
 
 func (c *cHandlers) ReplicationpolicyCreate(cmd *stoservertypes.ReplicationpolicyCreate, ctx *command.Ctx) error {
-	return c.db.Update(func(tx *bbolt.Tx) error {
+	return c.db.Update(func(tx *stodb.Tx) error {
 		if cmd.MinZones < 1 {
 			return errors.New("MinZones cannot be < 1")
 		}
@@ -343,7 +342,7 @@ func (c *cHandlers) ReplicationpolicyCreate(cmd *stoservertypes.Replicationpolic
 }
 
 func (c *cHandlers) ReplicationpolicyRename(cmd *stoservertypes.ReplicationpolicyRename, ctx *command.Ctx) error {
-	return c.db.Update(func(tx *bbolt.Tx) error {
+	return c.db.Update(func(tx *stodb.Tx) error {
 		policy, err := stodb.Read(tx).ReplicationPolicy(cmd.Id)
 		if err != nil {
 			return err
@@ -356,7 +355,7 @@ func (c *cHandlers) ReplicationpolicyRename(cmd *stoservertypes.Replicationpolic
 }
 
 func (c *cHandlers) ReplicationpolicyChangeMinZones(cmd *stoservertypes.ReplicationpolicyChangeMinZones, ctx *command.Ctx) error {
-	return c.db.Update(func(tx *bbolt.Tx) error {
+	return c.db.Update(func(tx *stodb.Tx) error {
 		policy, err := stodb.Read(tx).ReplicationPolicy(cmd.Id)
 		if err != nil {
 			return err
@@ -373,7 +372,7 @@ func (c *cHandlers) ReplicationpolicyChangeMinZones(cmd *stoservertypes.Replicat
 }
 
 func (c *cHandlers) DirectoryChangeReplicationPolicy(cmd *stoservertypes.DirectoryChangeReplicationPolicy, ctx *command.Ctx) error {
-	return c.db.Update(func(tx *bbolt.Tx) error {
+	return c.db.Update(func(tx *stodb.Tx) error {
 		dir, err := stodb.Read(tx).Directory(cmd.Id)
 		if err != nil {
 			return err
@@ -518,7 +517,7 @@ func reconciliationReportForCollection(
 	coll *stotypes.Collection,
 	policy *stotypes.ReplicationPolicy,
 	volumeByID map[int]*stotypes.Volume,
-	tx *bbolt.Tx,
+	tx *stodb.Tx,
 ) (*collectionToReconcile, error) {
 	collReport := &collectionToReconcile{
 		collectionID:    coll.ID,
@@ -657,7 +656,7 @@ func eachBlobOfCollection(coll *stotypes.Collection, visit func(ref stotypes.Blo
 func iterateDirectoriesRecursively(
 	dir *stotypes.Directory,
 	effectiveReplPolicyID string,
-	tx *bbolt.Tx,
+	tx *stodb.Tx,
 	visitor func(dir *stotypes.Directory, colls []stotypes.Collection, numSubdirs int, effectiveReplPolicyId string) error,
 ) error {
 	if dir.ReplicationPolicy != "" {
@@ -692,7 +691,7 @@ func iterateDirectoriesRecursively(
 	return nil
 }
 
-func noReplicationPolicyPlacesNewDataToVolume(volID int, tx *bbolt.Tx) error {
+func noReplicationPolicyPlacesNewDataToVolume(volID int, tx *stodb.Tx) error {
 	return stodb.ReplicationPolicyRepository.Each(func(record any) error {
 		policy := record.(*stotypes.ReplicationPolicy)
 
@@ -724,7 +723,7 @@ func blobProblems(
 	return problemRedundancy, problemZoning
 }
 
-func buildVolumeByIDLookup(tx *bbolt.Tx) (map[int]*stotypes.Volume, error) {
+func buildVolumeByIDLookup(tx *stodb.Tx) (map[int]*stotypes.Volume, error) {
 	volumeByID := map[int]*stotypes.Volume{}
 
 	if err := stodb.VolumeRepository.Each(func(record any) error {

@@ -2,7 +2,8 @@
 
 # Imports seed data to be used for testing
 
-cp misc/seed-data/varasto.db /tmp/varasto.db
+converter="${STO_MIGRATE_OLD_DB:-rel/sto-migrate-old-db_linux-amd64}"
+"$converter" -source misc/seed-data/varasto.db -destination /tmp/varasto.db
 
 # and client config (needed for server subsystems as well)
 mkdir -p /root/.config/varasto/

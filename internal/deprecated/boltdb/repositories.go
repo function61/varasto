@@ -1,11 +1,11 @@
 // Encapsulates access to the metadata database
-package stodb
+package boltdb
 
 import (
 	"encoding/binary"
 	"fmt"
 
-	"github.com/function61/varasto/pkg/blorm"
+	"github.com/function61/varasto/internal/deprecated/blorm"
 	"github.com/function61/varasto/pkg/stotypes"
 )
 
@@ -111,7 +111,7 @@ var ScheduledJobRepository = register("ScheduledJob", blorm.NewSimpleRepo(
 	func() any { return &stotypes.ScheduledJob{} },
 	func(record any) []byte { return []byte(record.(*stotypes.ScheduledJob).ID) }))
 
-var configRepository = register("Config", blorm.NewSimpleRepo(
+var ConfigRepository = register("Config", blorm.NewSimpleRepo(
 	"config",
 	func() any { return &stotypes.Config{} },
 	func(record any) []byte { return []byte(record.(*stotypes.Config).Key) }))
@@ -135,7 +135,7 @@ func Appender[T any](slice *[]T) func(record any) error {
 // key is heading in export file under which all JSON records are dumped
 var RepoByRecordType = map[string]blorm.Repository{}
 
-// register known repo for exporting
+// Use the original backup section name so the converter can look up the repository.
 func register(exportImportKey string, repo *blorm.SimpleRepository) *blorm.SimpleRepository {
 	RepoByRecordType[exportImportKey] = repo
 	return repo

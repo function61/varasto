@@ -1,4 +1,4 @@
-package stodb
+package boltdb
 
 import (
 	"github.com/function61/varasto/pkg/stotypes"

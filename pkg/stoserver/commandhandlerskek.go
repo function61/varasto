@@ -11,7 +11,6 @@ import (
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/stotypes"
 	"github.com/function61/varasto/pkg/stoutils"
-	"go.etcd.io/bbolt"
 )
 
 func (c *cHandlers) KekGenerateOrImport(cmd *stoservertypes.KekGenerateOrImport, ctx *command.Ctx) error {
@@ -46,7 +45,7 @@ func (c *cHandlers) KekGenerateOrImport(cmd *stoservertypes.KekGenerateOrImport,
 		PrivateKey:  string(cryptoutil.MarshalPemBytes(x509.MarshalPKCS1PrivateKey(privateKey), cryptoutil.PemTypeRsaPrivateKey)),
 	}
 
-	return c.confreload(c.db.Update(func(tx *bbolt.Tx) error {
+	return c.confreload(c.db.Update(func(tx *stodb.Tx) error {
 		return stodb.KeyEncryptionKeyRepository.Update(&kek, tx)
 	}))
 }

@@ -1,3 +1,14 @@
+!!! warning "Built-in backups are temporarily unavailable"
+    The SQLite release temporarily disables `sto server dbimport`, the metadata
+    export endpoint, and manual and scheduled metadata backups. Until SQLite
+    snapshots are supported, stop Varasto cleanly and back up the SQLite database
+    and any remaining `-wal` sidecar together. Store the copy securely: it contains
+    encryption keys and credentials. The backup setup instructions below describe
+    the previous release.
+
+For the stack comparison, production rehearsal results, and upgrade steps, see
+[Metadata database transition: Bolt to SQLite](sqlite-transition.md).
+
 Motivation
 ----------
 
@@ -128,9 +139,8 @@ you would need to use OS-level filesystem snapshotting to even get a crash-consi
 Crash-consistency means that it's similar to what would happen if a power went off from the
 computer at that exact timestamp.
 
-Databases generally can properly recover from crashes because they're designed to do their
-best not to lose data. Varasto internally uses BoltDB which uses journaling so you're
-probably OK with crash-consistent backups.
+SQLite uses write-ahead logging. A live filesystem snapshot must include `varasto.db`
+and its `-wal` sidecar from the same point in time. Don't copy the live main file alone.
 
 But for getting a totally consistent export of the metadata DB, we have an interface for
 external backup programs as well.

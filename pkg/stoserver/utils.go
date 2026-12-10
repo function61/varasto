@@ -9,14 +9,12 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sync/atomic"
 	"time"
 
 	"github.com/function61/gokit/mime"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/stotypes"
-	"go.etcd.io/bbolt"
 )
 
 func panicIfError(err error) {
@@ -90,25 +88,7 @@ func parseStringBool(serialized string) (bool, error) {
 	}
 }
 
-type nonBlockingLock struct {
-	// same could be done with a buffered channel, but we'd need to do ..New()
-	// and this design lets us benefit from zero value
-	locked int32
-}
-
-func (b *nonBlockingLock) TryLock() (bool, func()) {
-	if atomic.CompareAndSwapInt32(&b.locked, 0, 1) {
-		return true, func() {
-			if !atomic.CompareAndSwapInt32(&b.locked, 1, 0) {
-				panic("we should have had exclusive access")
-			}
-		}
-	} else {
-		return false, func() { panic("should not be called") }
-	}
-}
-
-func readTx(db *bbolt.DB) (*bbolt.Tx, func(), error) {
+func readTx(db *stodb.DB) (*stodb.Tx, func(), error) {
 	tx, err := db.Begin(false)
 	if err != nil {
 		return nil, nil, err
@@ -119,9 +99,9 @@ func readTx(db *bbolt.DB) (*bbolt.Tx, func(), error) {
 	}, nil
 }
 
-func systemInstalledTimestamp(tx *bbolt.Tx) (time.Time, error) {
-	rootDir := stotypes.Directory{}
-	if err := stodb.DirectoryRepository.OpenByPrimaryKey([]byte(stoservertypes.RootFolderId), &rootDir, tx); err != nil {
+func systemInstalledTimestamp(tx *stodb.Tx) (time.Time, error) {
+	rootDir, err := stodb.Read(tx).Directory(stoservertypes.RootFolderId)
+	if err != nil {
 		return time.Time{}, err
 	}
 	return rootDir.Created, nil

@@ -15,7 +15,6 @@ import (
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stohealth"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
-	"go.etcd.io/bbolt"
 )
 
 // in this file:
@@ -24,7 +23,7 @@ import (
 // - deserializer for the update JSON
 // - scheduled job implementation for running the above command
 
-func healthRunningLatestVersion(tx *bbolt.Tx) stohealth.HealthChecker {
+func healthRunningLatestVersion(tx *stodb.Tx) stohealth.HealthChecker {
 	verCheck := staticHealthBuilder("Software updates", stoservertypes.HealthKindSoftwareUpdates.Ptr())
 
 	checkResponse, err := stodb.CfgUpdateStatusAt.GetOptional(tx)

@@ -12,15 +12,14 @@ import (
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/stotypes"
 	"github.com/function61/varasto/pkg/stoutils"
-	"go.etcd.io/bbolt"
 )
 
 func (c *cHandlers) IntegrityverificationjobResume(cmd *stoservertypes.IntegrityverificationjobResume, ctx *command.Ctx) error {
 	if cmd.NextSampleBatch {
 		var nextJobID string
-		if err := c.db.Update(func(tx *bbolt.Tx) error {
-			previousJob := &stotypes.IntegrityVerificationJob{}
-			if err := stodb.IntegrityVerificationJobRepository.OpenByPrimaryKey([]byte(cmd.JobId), previousJob, tx); err != nil {
+		if err := c.db.Update(func(tx *stodb.Tx) error {
+			previousJob, err := stodb.Read(tx).IntegrityVerificationJob(cmd.JobId)
+			if err != nil {
 				return err
 			}
 			if previousJob.SampleSpecification == nil {
@@ -80,9 +79,11 @@ func (c *cHandlers) IntegrityverificationjobReverify(cmd *stoservertypes.Integri
 		refs[blobRef.AsHex()] = *blobRef
 	}
 
-	job := &stotypes.IntegrityVerificationJob{}
-	if err := c.db.View(func(tx *bbolt.Tx) error {
-		return stodb.IntegrityVerificationJobRepository.OpenByPrimaryKey([]byte(cmd.JobId), job, tx)
+	var job *stotypes.IntegrityVerificationJob
+	if err := c.db.View(func(tx *stodb.Tx) error {
+		var err error
+		job, err = stodb.Read(tx).IntegrityVerificationJob(cmd.JobId)
+		return err
 	}); err != nil {
 		return err
 	}
@@ -100,9 +101,9 @@ func (c *cHandlers) IntegrityverificationjobReverify(cmd *stoservertypes.Integri
 		return errors.New("none of the selected blobs could be re-verified")
 	}
 
-	return c.db.Update(func(tx *bbolt.Tx) error {
-		job := &stotypes.IntegrityVerificationJob{}
-		if err := stodb.IntegrityVerificationJobRepository.OpenByPrimaryKey([]byte(cmd.JobId), job, tx); err != nil {
+	return c.db.Update(func(tx *stodb.Tx) error {
+		job, err := stodb.Read(tx).IntegrityVerificationJob(cmd.JobId)
+		if err != nil {
 			return err
 		}
 
@@ -123,9 +124,9 @@ func (c *cHandlers) IntegrityverificationjobClearProblems(cmd *stoservertypes.In
 		return fmt.Errorf("cannot clear problems of job '%s' when it is running right now", cmd.JobId)
 	}
 
-	return c.db.Update(func(tx *bbolt.Tx) error {
-		job := &stotypes.IntegrityVerificationJob{}
-		if err := stodb.IntegrityVerificationJobRepository.OpenByPrimaryKey([]byte(cmd.JobId), job, tx); err != nil {
+	return c.db.Update(func(tx *stodb.Tx) error {
+		job, err := stodb.Read(tx).IntegrityVerificationJob(cmd.JobId)
+		if err != nil {
 			return err
 		}
 

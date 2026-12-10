@@ -8,15 +8,14 @@ import (
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/stotypes"
-	"go.etcd.io/bbolt"
 )
 
-func NewLastIntegrityVerificationJob(db *bbolt.DB) HealthChecker {
+func NewLastIntegrityVerificationJob(db *stodb.DB) HealthChecker {
 	return &lastIvJob{db}
 }
 
 type lastIvJob struct {
-	db *bbolt.DB
+	db *stodb.DB
 }
 
 // TODO: this check only checks the latest completed check, and trusts the user having

@@ -27,11 +27,9 @@ import (
 	"github.com/function61/gokit/crypto/cryptoutil"
 	"github.com/function61/gokit/net/http/httpauth"
 	"github.com/function61/gokit/time/timeutil"
-	"github.com/function61/varasto/pkg/blorm"
 	"github.com/function61/varasto/pkg/scheduler"
 	"github.com/function61/varasto/pkg/stateresolver"
 	"github.com/function61/varasto/pkg/stoserver/stodb"
-	"github.com/function61/varasto/pkg/stoserver/stodbimportexport"
 	"github.com/function61/varasto/pkg/stoserver/stohealth"
 	"github.com/function61/varasto/pkg/stoserver/stointegrityverifier"
 	"github.com/function61/varasto/pkg/stoserver/storeplication"
@@ -40,11 +38,10 @@ import (
 	"github.com/function61/varasto/pkg/stoutils"
 	"github.com/minio/sha256-simd"
 	"github.com/samber/lo"
-	"go.etcd.io/bbolt"
 )
 
 type handlers struct {
-	db                     *bbolt.DB
+	db                     *stodb.DB
 	conf                   *ServerConfig
 	ivController           *stointegrityverifier.Controller
 	loggerForSubcomponents *slog.Logger // for sub-components
@@ -54,7 +51,7 @@ type handlers struct {
 func defineRestAPI(
 	router *http.ServeMux,
 	conf *ServerConfig,
-	db *bbolt.DB,
+	db *stodb.DB,
 	ivController *stointegrityverifier.Controller,
 	mwares httpauth.MiddlewareChainMap,
 	logger *slog.Logger,
@@ -180,7 +177,7 @@ func (h *handlers) GetCollectiotAtRev(rctx *httpauth.RequestContext, w http.Resp
 
 	coll, err := stodb.Read(tx).Collection(collectionID)
 	if err != nil {
-		if errors.Is(err, blorm.ErrNotFound) {
+		if errors.Is(err, stodb.ErrNotFound) {
 			http.Error(w, "not found", http.StatusNotFound)
 			return nil
 		} else {
@@ -255,7 +252,7 @@ func (h *handlers) DownloadFile(rctx *httpauth.RequestContext, w http.ResponseWr
 
 	coll, err := stodb.Read(tx).Collection(collectionID)
 	if err != nil {
-		if errors.Is(err, blorm.ErrNotFound) {
+		if errors.Is(err, stodb.ErrNotFound) {
 			http.Error(w, "collection not found", http.StatusNotFound)
 			return
 		} else {
@@ -296,7 +293,7 @@ func (h *handlers) DownloadFile(rctx *httpauth.RequestContext, w http.ResponseWr
 
 		blob, err := stodb.Read(tx).Blob(*ref)
 		if err != nil {
-			if errors.Is(err, blorm.ErrNotFound) {
+			if errors.Is(err, stodb.ErrNotFound) {
 				http.Error(w, "blob not found: "+ref.AsHex(), http.StatusInternalServerError)
 				return
 			} else {
@@ -516,7 +513,7 @@ func (h *handlers) GetBlobMetadata(rctx *httpauth.RequestContext, w http.Respons
 
 	blob, err := stodb.Read(tx).Blob(*ref)
 	if err != nil {
-		if errors.Is(err, blorm.ErrNotFound) {
+		if errors.Is(err, stodb.ErrNotFound) {
 			return httpErr(errors.New("blob not found"), http.StatusNotFound)
 		} else {
 			return httpErr(err, http.StatusInternalServerError)
@@ -580,7 +577,7 @@ func commitChangesetInternal(
 	w http.ResponseWriter,
 	collectionID string,
 	changeset stotypes.CollectionChangeset,
-	db *bbolt.DB,
+	db *stodb.DB,
 	serverConf *ServerConfig,
 ) *stotypes.Collection {
 	//nolint:unparam // false positive for this pattern
@@ -1021,23 +1018,8 @@ func (h *handlers) DatabaseExportSha256s(rctx *httpauth.RequestContext, w http.R
 	}, tx))
 }
 
-// I have confidence on the robustness of the blobdriver interface, but not yet on the
-// robustness of the metadata database. that's why we have this export endpoint - to get
-// backups. more confidence will come when this whole system is hooked up to Event Horizon.
-// Run this with:
-//
-//	$ curl -H "Authorization: Bearer $BUP_AUTHTOKEN" https://localhost/api/db/export
 func (h *handlers) DatabaseExport(rctx *httpauth.RequestContext, w http.ResponseWriter, r *http.Request) {
-	tx, err := h.db.Begin(false)
-	panicIfError(err)
-	defer func() { ignoreError(tx.Rollback()) }()
-
-	if r.URL.Query().Get("raw") == "true" {
-		_, err := tx.WriteTo(w)
-		panicIfError(err)
-	} else {
-		panicIfError(stodbimportexport.Export(tx, w))
-	}
+	http.Error(w, "temporarily not implemented", http.StatusNotImplemented)
 }
 
 func (h *handlers) GetLogs(rctx *httpauth.RequestContext, w http.ResponseWriter, r *http.Request) *[]string {
@@ -1346,7 +1328,7 @@ func (h *handlers) DownloadBlob(rctx *httpauth.RequestContext, w http.ResponseWr
 
 		blobMetadata, err := stodb.Read(tx).Blob(*blobRef)
 		if err != nil {
-			if errors.Is(err, blorm.ErrNotFound) {
+			if errors.Is(err, stodb.ErrNotFound) {
 				http.Error(w, err.Error(), http.StatusNotFound)
 				return nil, nil
 			} else {
@@ -1357,7 +1339,7 @@ func (h *handlers) DownloadBlob(rctx *httpauth.RequestContext, w http.ResponseWr
 
 		coll, err = stodb.Read(tx).Collection(collID)
 		if err != nil {
-			// cannot be bothered with a blorm.ErrNotFound check here, since that shouldn't happen
+			// These records should always exist.
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return nil, nil
 		}
@@ -1448,7 +1430,7 @@ func (h *handlers) GetCollection(rctx *httpauth.RequestContext, w http.ResponseW
 
 	coll, err := stodb.Read(tx).Collection(r.PathValue("id"))
 	if err != nil {
-		if errors.Is(err, blorm.ErrNotFound) {
+		if errors.Is(err, stodb.ErrNotFound) {
 			http.Error(w, err.Error(), http.StatusNotFound)
 		} else {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -1662,7 +1644,7 @@ func (h *handlers) SearchCollections(rctx *httpauth.RequestContext, w http.Respo
 
 func (h *handlers) whichInitialVolumeToWriteCollectionBlobsTo(collectionID string) (int, error) {
 	var volumeID int
-	return volumeID, h.db.View(func(tx *bbolt.Tx) error {
+	return volumeID, h.db.View(func(tx *stodb.Tx) error {
 		coll, err := stodb.Read(tx).Collection(collectionID)
 		if err != nil {
 			return err
@@ -1694,7 +1676,7 @@ func createDummyMiddlewares(conf *ServerConfig) httpauth.MiddlewareChainMap {
 	}
 }
 
-func getParentDirs(of stotypes.Directory, tx *bbolt.Tx) ([]stotypes.Directory, error) {
+func getParentDirs(of stotypes.Directory, tx *stodb.Tx) ([]stotypes.Directory, error) {
 	parentDirs := []stotypes.Directory{}
 
 	current := &of
@@ -1713,7 +1695,7 @@ func getParentDirs(of stotypes.Directory, tx *bbolt.Tx) ([]stotypes.Directory, e
 	return parentDirs, nil
 }
 
-func doesBlobExist(ref stotypes.BlobRef, db *bbolt.DB) (bool, error) {
+func doesBlobExist(ref stotypes.BlobRef, db *stodb.DB) (bool, error) {
 	tx, err := db.Begin(false)
 	if err != nil {
 		return false, err
@@ -1724,14 +1706,14 @@ func doesBlobExist(ref stotypes.BlobRef, db *bbolt.DB) (bool, error) {
 	if err == nil {
 		return true, nil
 	}
-	if errors.Is(err, blorm.ErrNotFound) {
+	if errors.Is(err, stodb.ErrNotFound) {
 		return false, nil
 	}
 
 	return false, err // unknown error
 }
 
-func getHealthCheckerGraph(db *bbolt.DB, conf *ServerConfig) (stohealth.HealthChecker, error) {
+func getHealthCheckerGraph(db *stodb.DB, conf *ServerConfig) (stohealth.HealthChecker, error) {
 	tx, err := db.Begin(false)
 	if err != nil {
 		return nil, err

@@ -7,7 +7,6 @@ import (
 	"github.com/function61/varasto/pkg/stoserver/stodb"
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 	"github.com/function61/varasto/pkg/stotypes"
-	"go.etcd.io/bbolt"
 )
 
 func convertDir(dir stotypes.Directory) stoservertypes.Directory {
@@ -89,7 +88,7 @@ func convertFile(file stotypes.File) stoservertypes.File {
 	}
 }
 
-func getParentDirsConverted(of stotypes.Directory, tx *bbolt.Tx) ([]stoservertypes.Directory, error) {
+func getParentDirsConverted(of stotypes.Directory, tx *stodb.Tx) ([]stoservertypes.Directory, error) {
 	parentDirs, err := getParentDirs(of, tx)
 	if err != nil {
 		return nil, err
@@ -116,7 +115,7 @@ func metadataMapToKvList(kvmap map[string]string) []stoservertypes.MetadataKv {
 	return kvList
 }
 
-func newDirectoryAndMeta(dir stoservertypes.Directory, tx *bbolt.Tx) (*stoservertypes.DirectoryAndMeta, error) {
+func newDirectoryAndMeta(dir stoservertypes.Directory, tx *stodb.Tx) (*stoservertypes.DirectoryAndMeta, error) {
 	var metaCollection *stoservertypes.CollectionSubsetWithMeta
 
 	if dir.MetaCollectionId != "" {

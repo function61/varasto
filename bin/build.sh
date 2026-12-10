@@ -42,6 +42,7 @@ function updateServer {
 mkdir -p /mnt/stofuse
 
 build-go-project.sh --directory=cmd/sto/ --binary-basename=sto
+# build-go-project.sh --directory=cmd/sto-migrate-old-db/ --binary-basename=sto-migrate-old-db
 
 (docsDeployerSpec)
 
