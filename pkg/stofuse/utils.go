@@ -119,6 +119,9 @@ func (d *staticFile) Attr(_ context.Context, a *fuse.Attr) error {
 	a.Inode = d.inode
 	a.Mode = 0555
 	a.Size = uint64(len(d.content))
+	a.Uid = uid
+	a.Gid = gid
+	a.Nlink = 1
 	return nil
 }
 

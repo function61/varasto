@@ -59,6 +59,9 @@ func (s *stoSymlink) Readlink(_ context.Context, req *fuse.ReadlinkRequest) (str
 func (s *stoSymlink) Attr(_ context.Context, attr *fuse.Attr) error {
 	attr.Inode = s.inode
 	attr.Mode = stdfs.ModeSymlink | 0555
+	attr.Uid = uid
+	attr.Gid = gid
+	attr.Nlink = 1
 
 	return nil
 }

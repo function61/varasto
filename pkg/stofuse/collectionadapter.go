@@ -108,6 +108,9 @@ var _ interface {
 func (d *CollectionDirNode) Attr(_ context.Context, a *fuse.Attr) error {
 	a.Inode = d.inode
 	a.Mode = os.ModeDir | 0555
+	a.Uid = uid
+	a.Gid = gid
+	a.Nlink = 1
 	return nil
 }
 
@@ -384,6 +387,9 @@ func (f CollectionDirNodeFile) Attr(ctx context.Context, attrs *fuse.Attr) error
 	attrs.Mode = 0444
 	attrs.Mtime = f.file.Modified
 	attrs.Size = uint64(f.file.Size)
+	attrs.Uid = uid
+	attrs.Gid = gid
+	attrs.Nlink = 1
 
 	return nil
 }
@@ -440,6 +446,9 @@ func (a *changedFileInWorkdir) Attr(ctx context.Context, attrs *fuse.Attr) error
 	attrs.Mode = stat.Mode()
 	attrs.Mtime = stat.ModTime()
 	attrs.Size = uint64(stat.Size())
+	attrs.Uid = uid
+	attrs.Gid = gid
+	attrs.Nlink = 1
 
 	return nil
 }

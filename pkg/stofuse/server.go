@@ -15,6 +15,12 @@ import (
 	"github.com/function61/varasto/pkg/stoserver/stoservertypes"
 )
 
+// FUSE metadata is owned by the account serving the mount.
+var (
+	uid = uint32(os.Getuid())
+	gid = uint32(os.Getgid())
+)
+
 // guaranteed non-null
 // FIXME: dirty
 var home = func() string {
@@ -54,8 +60,7 @@ func fuseServe(ctx context.Context, sigs *sigFabric, conf stoclient.ClientConfig
 		conf.FuseMountPath,
 		// fuse.ReadOnly(),
 		fuse.FSName("varasto"),
-		fuse.Subtype("varasto1fs"),
-		fuse.AllowOther())
+		fuse.Subtype("varasto1fs"))
 	if err != nil {
 		return err
 	}
@@ -176,6 +181,9 @@ func (v *VarastoFSRoot) Root() (fs.Node, error) {
 func (v *VarastoFSRoot) Attr(ctx context.Context, a *fuse.Attr) error {
 	a.Inode = v.inode
 	a.Mode = os.ModeDir | 0555
+	a.Uid = uid
+	a.Gid = 0
+	a.Nlink = 1
 	return nil
 }
 

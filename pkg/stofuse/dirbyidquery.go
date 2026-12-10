@@ -40,6 +40,9 @@ func NewDirByIDQuery(srv *FsServer) *dirByIDQuery {
 func (b *dirByIDQuery) Attr(ctx context.Context, a *fuse.Attr) error {
 	a.Inode = b.inode
 	a.Mode = os.ModeDir | 0555
+	a.Uid = uid
+	a.Gid = gid
+	a.Nlink = 1
 	return nil
 }
 
