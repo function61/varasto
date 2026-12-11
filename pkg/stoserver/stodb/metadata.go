@@ -148,6 +148,29 @@ func (d *Lookups) CollectionsByDirectory(directory string) ([]stotypes.Collectio
 	return results, err
 }
 
+func (d *Lookups) EachMatchingCollectionName(query string, fn func(id string, name string) error) error {
+	after := ""
+	for {
+		rows, err := d.tx.q.SearchCollectionNames(d.tx.ctx, dbsql.SearchCollectionNamesParams{
+			Cursor:   after,
+			Query:    query,
+			PageSize: metadataPageSize,
+		})
+		if err != nil {
+			return err
+		}
+		for _, row := range rows {
+			if err := fn(row.ID, row.Name); err != nil {
+				return iterationError(err)
+			}
+			after = row.ID
+		}
+		if len(rows) < metadataPageSize {
+			return nil
+		}
+	}
+}
+
 func (d *Lookups) EachCollectionWithDEK(dekID string, fn func(id string) error) error {
 	after := ""
 	for {

@@ -163,6 +163,11 @@ ON CONFLICT (id) DO UPDATE SET created = excluded.created, directory = excluded.
 DELETE FROM collections WHERE id = ?;
 -- name: ListCollections :many
 SELECT * FROM collections WHERE id > sqlc.arg(cursor) ORDER BY id LIMIT sqlc.arg(page_size);
+-- name: SearchCollectionNames :many
+SELECT id, name FROM collections
+WHERE id > sqlc.arg(cursor)
+    AND instr(lower(name), lower(sqlc.arg(query))) > 0
+ORDER BY id LIMIT sqlc.arg(page_size);
 -- name: CollectionsInDirectory :many
 SELECT * FROM collections WHERE directory = ? AND id > sqlc.arg(cursor) ORDER BY id LIMIT sqlc.arg(page_size);
 -- name: CollectionChangesAfter :many

@@ -237,6 +237,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.removePendingReplicationStmt, err = db.PrepareContext(ctx, removePendingReplication); err != nil {
 		return nil, fmt.Errorf("error preparing query RemovePendingReplication: %w", err)
 	}
+	if q.searchCollectionNamesStmt, err = db.PrepareContext(ctx, searchCollectionNames); err != nil {
+		return nil, fmt.Errorf("error preparing query SearchCollectionNames: %w", err)
+	}
 	if q.trimCollectionDEKsStmt, err = db.PrepareContext(ctx, trimCollectionDEKs); err != nil {
 		return nil, fmt.Errorf("error preparing query TrimCollectionDEKs: %w", err)
 	}
@@ -603,6 +606,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing removePendingReplicationStmt: %w", cerr)
 		}
 	}
+	if q.searchCollectionNamesStmt != nil {
+		if cerr := q.searchCollectionNamesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing searchCollectionNamesStmt: %w", cerr)
+		}
+	}
 	if q.trimCollectionDEKsStmt != nil {
 		if cerr := q.trimCollectionDEKsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing trimCollectionDEKsStmt: %w", cerr)
@@ -723,6 +731,7 @@ type Queries struct {
 	putVolumeStmt                           *sql.Stmt
 	putVolumeMountStmt                      *sql.Stmt
 	removePendingReplicationStmt            *sql.Stmt
+	searchCollectionNamesStmt               *sql.Stmt
 	trimCollectionDEKsStmt                  *sql.Stmt
 	updateBlobStmt                          *sql.Stmt
 }
@@ -802,6 +811,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		putVolumeStmt:                           q.putVolumeStmt,
 		putVolumeMountStmt:                      q.putVolumeMountStmt,
 		removePendingReplicationStmt:            q.removePendingReplicationStmt,
+		searchCollectionNamesStmt:               q.searchCollectionNamesStmt,
 		trimCollectionDEKsStmt:                  q.trimCollectionDEKsStmt,
 		updateBlobStmt:                          q.updateBlobStmt,
 	}

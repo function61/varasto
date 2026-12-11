@@ -1542,11 +1542,11 @@ func (h *handlers) Search(rctx *httpauth.RequestContext, w http.ResponseWriter, 
 
 	results := []stoservertypes.SearchResult{}
 
-	queryLowercased := strings.ToLower(r.URL.Query().Get("q"))
-
-	if queryLowercased == "" {
+	query := r.URL.Query().Get("q")
+	if query == "" {
 		return &results
 	}
+	queryLowercased := strings.ToLower(query)
 
 	if err := stodb.DirectoryRepository.Each(func(record any) error {
 		dir := record.(*stotypes.Directory)
@@ -1572,26 +1572,23 @@ func (h *handlers) Search(rctx *httpauth.RequestContext, w http.ResponseWriter, 
 		return withErr(err)
 	}
 
-	if err := stodb.CollectionRepository.Each(func(record any) error {
-		coll := record.(*stotypes.Collection)
-
-		queryMatches := strings.Contains(strings.ToLower(coll.Name), queryLowercased)
-		if queryMatches {
-
-			collState, err := stateresolver.ComputeStateAtHead(*coll)
-			if err != nil {
-				return err
-			}
-			converted := convertDBCollection(*coll, nil, collState)
-
-			results = append(results, stoservertypes.SearchResult{
-				BreadcrumbItems: []string{},
-				Collection:      &converted.Collection,
-			})
+	db := stodb.Read(tx)
+	if err := db.EachMatchingCollectionName(query, func(id string, _ string) error {
+		coll, err := db.Collection(id)
+		if err != nil {
+			return err
 		}
-
+		collState, err := stateresolver.ComputeStateAtHead(*coll)
+		if err != nil {
+			return err
+		}
+		converted := convertDBCollection(*coll, nil, collState)
+		results = append(results, stoservertypes.SearchResult{
+			BreadcrumbItems: []string{},
+			Collection:      &converted.Collection,
+		})
 		return nil
-	}, tx); err != nil {
+	}); err != nil {
 		return withErr(err)
 	}
 
@@ -1605,11 +1602,9 @@ func (h *handlers) SearchCollections(rctx *httpauth.RequestContext, w http.Respo
 		return nil
 	}
 
-	queryLowercased := strings.ToLower(r.URL.Query().Get("q"))
-
+	query := r.URL.Query().Get("q")
 	results := []stoservertypes.CollectionSearchResult{}
-
-	if queryLowercased == "" {
+	if query == "" {
 		return &results
 	}
 
@@ -1619,18 +1614,13 @@ func (h *handlers) SearchCollections(rctx *httpauth.RequestContext, w http.Respo
 	}
 	defer func() { ignoreError(tx.Rollback()) }()
 
-	if err := stodb.CollectionRepository.Each(func(record any) error {
-		coll := record.(*stotypes.Collection)
-
-		if queryMatches := strings.Contains(strings.ToLower(coll.Name), queryLowercased); queryMatches {
-			results = append(results, stoservertypes.CollectionSearchResult{
-				ID:   coll.ID,
-				Name: coll.Name,
-			})
-		}
-
+	if err := stodb.Read(tx).EachMatchingCollectionName(query, func(id string, name string) error {
+		results = append(results, stoservertypes.CollectionSearchResult{
+			ID:   id,
+			Name: name,
+		})
 		return nil
-	}, tx); err != nil {
+	}); err != nil {
 		return withErr(err)
 	}
 

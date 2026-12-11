@@ -1531,6 +1531,47 @@ func (q *Queries) PutVolumeMount(ctx context.Context, arg PutVolumeMountParams) 
 	return err
 }
 
+const searchCollectionNames = `-- name: SearchCollectionNames :many
+SELECT id, name FROM collections
+WHERE id > ?1
+    AND instr(lower(name), lower(?2)) > 0
+ORDER BY id LIMIT ?3
+`
+
+type SearchCollectionNamesParams struct {
+	Cursor   string
+	Query    string
+	PageSize int64
+}
+
+type SearchCollectionNamesRow struct {
+	ID   string
+	Name string
+}
+
+func (q *Queries) SearchCollectionNames(ctx context.Context, arg SearchCollectionNamesParams) ([]SearchCollectionNamesRow, error) {
+	rows, err := q.query(ctx, q.searchCollectionNamesStmt, searchCollectionNames, arg.Cursor, arg.Query, arg.PageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SearchCollectionNamesRow
+	for rows.Next() {
+		var i SearchCollectionNamesRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const trimCollectionDEKs = `-- name: TrimCollectionDEKs :exec
 DELETE FROM collection_deks WHERE collection_id = ? AND position >= ?2
 `
