@@ -143,6 +143,8 @@ SELECT * FROM directories WHERE id > sqlc.arg(cursor) ORDER BY id LIMIT sqlc.arg
 -- name: ListSubdirectories :many
 SELECT * FROM directories WHERE parent = sqlc.arg(parent) AND id > sqlc.arg(cursor)
 ORDER BY id LIMIT sqlc.arg(page_size);
+-- name: DirectoryNameExists :one
+SELECT CAST(EXISTS (SELECT 1 FROM directories WHERE parent = ? AND name = ? AND id > '') AS INTEGER);
 
 -- name: GetCollection :one
 SELECT * FROM collections WHERE id = ?;
@@ -170,6 +172,8 @@ WHERE id > sqlc.arg(cursor)
 ORDER BY id LIMIT sqlc.arg(page_size);
 -- name: CollectionsInDirectory :many
 SELECT * FROM collections WHERE directory = ? AND id > sqlc.arg(cursor) ORDER BY id LIMIT sqlc.arg(page_size);
+-- name: CollectionNameExists :one
+SELECT CAST(EXISTS (SELECT 1 FROM collections WHERE directory = ? AND name = ? AND id > '') AS INTEGER);
 -- name: CollectionChangesAfter :many
 SELECT global_version, id FROM collections WHERE global_version > sqlc.arg(cursor)
 ORDER BY global_version, id LIMIT sqlc.arg(page_size);

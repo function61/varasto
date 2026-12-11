@@ -150,6 +150,22 @@ func (q *Queries) CollectionChangesAfter(ctx context.Context, arg CollectionChan
 	return items, nil
 }
 
+const collectionNameExists = `-- name: CollectionNameExists :one
+SELECT CAST(EXISTS (SELECT 1 FROM collections WHERE directory = ? AND name = ? AND id > '') AS INTEGER)
+`
+
+type CollectionNameExistsParams struct {
+	Directory string
+	Name      string
+}
+
+func (q *Queries) CollectionNameExists(ctx context.Context, arg CollectionNameExistsParams) (int64, error) {
+	row := q.queryRow(ctx, q.collectionNameExistsStmt, collectionNameExists, arg.Directory, arg.Name)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const collectionsInDirectory = `-- name: CollectionsInDirectory :many
 SELECT id, created, directory, name, description, sensitivity, replication_policy, head, encryption_keys_present, changesets_present, metadata_json, rating, tags_json, global_version FROM collections WHERE directory = ? AND id > ?2 ORDER BY id LIMIT ?3
 `
@@ -310,6 +326,22 @@ DELETE FROM volume_mounts WHERE id = ?
 
 func (q *Queries) DeleteVolumeMount(ctx context.Context, id string) (sql.Result, error) {
 	return q.exec(ctx, q.deleteVolumeMountStmt, deleteVolumeMount, id)
+}
+
+const directoryNameExists = `-- name: DirectoryNameExists :one
+SELECT CAST(EXISTS (SELECT 1 FROM directories WHERE parent = ? AND name = ? AND id > '') AS INTEGER)
+`
+
+type DirectoryNameExistsParams struct {
+	Parent sql.NullString
+	Name   string
+}
+
+func (q *Queries) DirectoryNameExists(ctx context.Context, arg DirectoryNameExistsParams) (int64, error) {
+	row := q.queryRow(ctx, q.directoryNameExistsStmt, directoryNameExists, arg.Parent, arg.Name)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const firstReplicationPolicyNameForVolume = `-- name: FirstReplicationPolicyNameForVolume :one

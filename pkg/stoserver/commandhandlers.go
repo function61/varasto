@@ -1152,31 +1152,23 @@ func validateSensitivity(in int) error {
 	return nil
 }
 
-// conflict could arise, when directory OR collection:
-// - is created as a sibling with non-unique name
-// - is renamed to non-unique name
-// - once unique-within-siblings item is moved into a directory where name already exists
+// Directories and collections share an exact-match namespace within a parent.
 func validateUniqueNameWithinSiblings(dirID string, name string, tx *stodb.Tx) error {
-	siblingDirectories, err := stodb.Read(tx).SubDirectories(dirID)
+	db := stodb.Read(tx)
+	directoryExists, err := db.DirectoryNameExists(dirID, name)
 	if err != nil {
 		return err
 	}
+	if directoryExists {
+		return fmt.Errorf("directory %s already exists as a sibling", name)
+	}
 
-	siblingCollections, err := stodb.Read(tx).CollectionsByDirectory(dirID)
+	collectionExists, err := db.CollectionNameExists(dirID, name)
 	if err != nil {
 		return err
 	}
-
-	for _, siblingDirectory := range siblingDirectories {
-		if siblingDirectory.Name == name {
-			return fmt.Errorf("directory %s already exists as a sibling", name)
-		}
-	}
-
-	for _, siblingCollection := range siblingCollections {
-		if siblingCollection.Name == name {
-			return fmt.Errorf("collection %s already exists as a sibling", name)
-		}
+	if collectionExists {
+		return fmt.Errorf("collection %s already exists as a sibling", name)
 	}
 
 	return nil

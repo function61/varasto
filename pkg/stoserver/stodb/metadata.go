@@ -133,6 +133,14 @@ func (d *Lookups) SubDirectories(parent string) ([]stotypes.Directory, error) {
 	return results, err
 }
 
+func (d *Lookups) DirectoryNameExists(parent string, name string) (bool, error) {
+	exists, err := d.tx.q.DirectoryNameExists(d.tx.ctx, dbsql.DirectoryNameExistsParams{
+		Parent: sql.NullString{String: parent, Valid: parent != ""},
+		Name:   name,
+	})
+	return exists != 0, err
+}
+
 func (d *Lookups) CollectionsByDirectory(directory string) ([]stotypes.Collection, error) {
 	results := []stotypes.Collection{}
 	err := CollectionRepository.each(d.tx, "", func(after string) ([]dbsql.Collection, error) {
@@ -146,6 +154,14 @@ func (d *Lookups) CollectionsByDirectory(directory string) ([]stotypes.Collectio
 		return nil
 	})
 	return results, err
+}
+
+func (d *Lookups) CollectionNameExists(directory string, name string) (bool, error) {
+	exists, err := d.tx.q.CollectionNameExists(d.tx.ctx, dbsql.CollectionNameExistsParams{
+		Directory: directory,
+		Name:      name,
+	})
+	return exists != 0, err
 }
 
 func (d *Lookups) EachMatchingCollectionName(query string, fn func(id string, name string) error) error {

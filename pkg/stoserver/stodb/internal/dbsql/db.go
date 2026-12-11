@@ -48,6 +48,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.collectionChangesAfterStmt, err = db.PrepareContext(ctx, collectionChangesAfter); err != nil {
 		return nil, fmt.Errorf("error preparing query CollectionChangesAfter: %w", err)
 	}
+	if q.collectionNameExistsStmt, err = db.PrepareContext(ctx, collectionNameExists); err != nil {
+		return nil, fmt.Errorf("error preparing query CollectionNameExists: %w", err)
+	}
 	if q.collectionsInDirectoryStmt, err = db.PrepareContext(ctx, collectionsInDirectory); err != nil {
 		return nil, fmt.Errorf("error preparing query CollectionsInDirectory: %w", err)
 	}
@@ -92,6 +95,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.deleteVolumeMountStmt, err = db.PrepareContext(ctx, deleteVolumeMount); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteVolumeMount: %w", err)
+	}
+	if q.directoryNameExistsStmt, err = db.PrepareContext(ctx, directoryNameExists); err != nil {
+		return nil, fmt.Errorf("error preparing query DirectoryNameExists: %w", err)
 	}
 	if q.firstReplicationPolicyNameForVolumeStmt, err = db.PrepareContext(ctx, firstReplicationPolicyNameForVolume); err != nil {
 		return nil, fmt.Errorf("error preparing query FirstReplicationPolicyNameForVolume: %w", err)
@@ -291,6 +297,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing collectionChangesAfterStmt: %w", cerr)
 		}
 	}
+	if q.collectionNameExistsStmt != nil {
+		if cerr := q.collectionNameExistsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing collectionNameExistsStmt: %w", cerr)
+		}
+	}
 	if q.collectionsInDirectoryStmt != nil {
 		if cerr := q.collectionsInDirectoryStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing collectionsInDirectoryStmt: %w", cerr)
@@ -364,6 +375,11 @@ func (q *Queries) Close() error {
 	if q.deleteVolumeMountStmt != nil {
 		if cerr := q.deleteVolumeMountStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteVolumeMountStmt: %w", cerr)
+		}
+	}
+	if q.directoryNameExistsStmt != nil {
+		if cerr := q.directoryNameExistsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing directoryNameExistsStmt: %w", cerr)
 		}
 	}
 	if q.firstReplicationPolicyNameForVolumeStmt != nil {
@@ -668,6 +684,7 @@ type Queries struct {
 	clearCollectionChangesetsStmt           *sql.Stmt
 	clearReplicationPolicyVolumesStmt       *sql.Stmt
 	collectionChangesAfterStmt              *sql.Stmt
+	collectionNameExistsStmt                *sql.Stmt
 	collectionsInDirectoryStmt              *sql.Stmt
 	collectionsWithDEKStmt                  *sql.Stmt
 	countBlobsStmt                          *sql.Stmt
@@ -683,6 +700,7 @@ type Queries struct {
 	deleteScheduledJobStmt                  *sql.Stmt
 	deleteVolumeStmt                        *sql.Stmt
 	deleteVolumeMountStmt                   *sql.Stmt
+	directoryNameExistsStmt                 *sql.Stmt
 	firstReplicationPolicyNameForVolumeStmt *sql.Stmt
 	getBlobStmt                             *sql.Stmt
 	getClientStmt                           *sql.Stmt
@@ -748,6 +766,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		clearCollectionChangesetsStmt:           q.clearCollectionChangesetsStmt,
 		clearReplicationPolicyVolumesStmt:       q.clearReplicationPolicyVolumesStmt,
 		collectionChangesAfterStmt:              q.collectionChangesAfterStmt,
+		collectionNameExistsStmt:                q.collectionNameExistsStmt,
 		collectionsInDirectoryStmt:              q.collectionsInDirectoryStmt,
 		collectionsWithDEKStmt:                  q.collectionsWithDEKStmt,
 		countBlobsStmt:                          q.countBlobsStmt,
@@ -763,6 +782,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		deleteScheduledJobStmt:                  q.deleteScheduledJobStmt,
 		deleteVolumeStmt:                        q.deleteVolumeStmt,
 		deleteVolumeMountStmt:                   q.deleteVolumeMountStmt,
+		directoryNameExistsStmt:                 q.directoryNameExistsStmt,
 		firstReplicationPolicyNameForVolumeStmt: q.firstReplicationPolicyNameForVolumeStmt,
 		getBlobStmt:                             q.getBlobStmt,
 		getClientStmt:                           q.getClientStmt,
