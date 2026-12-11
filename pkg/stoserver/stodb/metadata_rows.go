@@ -22,7 +22,7 @@ func putNode(tx *Tx, v *stotypes.Node) error {
 	})
 }
 
-func decodeNode(row dbsql.Node) (stotypes.Node, error) {
+func decodeNode(_ *Tx, row dbsql.Node) (stotypes.Node, error) {
 	return stotypes.Node{
 		ID:           row.ID,
 		Addr:         row.Addr,
@@ -41,7 +41,7 @@ func putClient(tx *Tx, v *stotypes.Client) error {
 	})
 }
 
-func decodeClient(row dbsql.Client) (stotypes.Client, error) {
+func decodeClient(_ *Tx, row dbsql.Client) (stotypes.Client, error) {
 	created, err := time.Parse(time.RFC3339Nano, row.Created)
 	return stotypes.Client{
 		ID:        row.ID,
@@ -64,7 +64,7 @@ func putKeyEncryptionKey(tx *Tx, v *stotypes.KeyEncryptionKey) error {
 	})
 }
 
-func decodeKeyEncryptionKey(row dbsql.KeyEncryptionKey) (stotypes.KeyEncryptionKey, error) {
+func decodeKeyEncryptionKey(_ *Tx, row dbsql.KeyEncryptionKey) (stotypes.KeyEncryptionKey, error) {
 	created, err := time.Parse(time.RFC3339Nano, row.Created)
 	return stotypes.KeyEncryptionKey{
 		ID:          row.ID,
@@ -79,22 +79,42 @@ func decodeKeyEncryptionKey(row dbsql.KeyEncryptionKey) (stotypes.KeyEncryptionK
 }
 
 func putReplicationPolicy(tx *Tx, v *stotypes.ReplicationPolicy) error {
-	volumes, err := encodeJSON(v.DesiredVolumes)
-	if err != nil {
+	if err := tx.q.PutReplicationPolicy(tx.ctx, dbsql.PutReplicationPolicyParams{
+		ID:                    v.ID,
+		Name:                  v.Name,
+		DesiredVolumesPresent: sqliteBool(v.DesiredVolumes != nil),
+		MinZones:              int64(v.MinZones),
+	}); err != nil {
 		return err
 	}
-	return tx.q.PutReplicationPolicy(tx.ctx, dbsql.PutReplicationPolicyParams{
-		ID:                 v.ID,
-		Name:               v.Name,
-		DesiredVolumesJSON: volumes,
-		MinZones:           int64(v.MinZones),
-	})
+	if err := tx.q.ClearReplicationPolicyVolumes(tx.ctx, v.ID); err != nil {
+		return err
+	}
+	for position, volumeID := range v.DesiredVolumes {
+		if err := tx.q.AddReplicationPolicyVolume(tx.ctx, dbsql.AddReplicationPolicyVolumeParams{
+			PolicyID: v.ID,
+			Position: int64(position),
+			VolumeID: int64(volumeID),
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
-func decodeReplicationPolicy(row dbsql.ReplicationPolicy) (stotypes.ReplicationPolicy, error) {
+func decodeReplicationPolicy(tx *Tx, row dbsql.ReplicationPolicy) (stotypes.ReplicationPolicy, error) {
 	v := stotypes.ReplicationPolicy{ID: row.ID, Name: row.Name, MinZones: int(row.MinZones)}
-	err := decodeJSON(row.DesiredVolumesJSON, &v.DesiredVolumes)
-	return v, err
+	if row.DesiredVolumesPresent != 0 {
+		volumes, err := tx.q.ListReplicationPolicyVolumes(tx.ctx, row.ID)
+		if err != nil {
+			return v, err
+		}
+		v.DesiredVolumes = make([]int, len(volumes))
+		for i, volumeID := range volumes {
+			v.DesiredVolumes[i] = int(volumeID)
+		}
+	}
+	return v, nil
 }
 
 func putVolume(tx *Tx, v *stotypes.Volume) error {
@@ -111,7 +131,7 @@ func putVolume(tx *Tx, v *stotypes.Volume) error {
 		SerialNumber:       v.SerialNumber,
 		Technology:         v.Technology,
 		SmartID:            v.SmartID,
-		SmartReport:        v.SmartReport,
+		SmartReportJSON:    sql.NullString{String: v.SmartReport, Valid: v.SmartReport != ""},
 		Zone:               v.Zone,
 		Enclosure:          v.Enclosure,
 		EnclosureSlot:      int64(v.EnclosureSlot),
@@ -125,7 +145,7 @@ func putVolume(tx *Tx, v *stotypes.Volume) error {
 	})
 }
 
-func decodeVolume(row dbsql.Volume) (stotypes.Volume, error) {
+func decodeVolume(_ *Tx, row dbsql.Volume) (stotypes.Volume, error) {
 	manufactured, errManufactured := time.Parse(time.RFC3339Nano, row.Manufactured)
 	warrantyEnds, errWarrantyEnds := time.Parse(time.RFC3339Nano, row.WarrantyEnds)
 	decommissioned, errDecommissioned := decodeOptionalTime(row.Decommissioned)
@@ -138,7 +158,7 @@ func decodeVolume(row dbsql.Volume) (stotypes.Volume, error) {
 		SerialNumber:       row.SerialNumber,
 		Technology:         row.Technology,
 		SmartID:            row.SmartID,
-		SmartReport:        row.SmartReport,
+		SmartReport:        row.SmartReportJSON.String,
 		Zone:               row.Zone,
 		Enclosure:          row.Enclosure,
 		EnclosureSlot:      int(row.EnclosureSlot),
@@ -162,7 +182,7 @@ func putVolumeMount(tx *Tx, v *stotypes.VolumeMount) error {
 	})
 }
 
-func decodeVolumeMount(row dbsql.VolumeMount) (stotypes.VolumeMount, error) {
+func decodeVolumeMount(_ *Tx, row dbsql.VolumeMount) (stotypes.VolumeMount, error) {
 	return stotypes.VolumeMount{
 		ID:         row.ID,
 		Volume:     int(row.Volume),
@@ -199,7 +219,7 @@ func putIntegrityVerificationJob(tx *Tx, v *stotypes.IntegrityVerificationJob) e
 	})
 }
 
-func decodeIntegrityVerificationJob(row dbsql.IntegrityVerificationJob) (stotypes.IntegrityVerificationJob, error) {
+func decodeIntegrityVerificationJob(_ *Tx, row dbsql.IntegrityVerificationJob) (stotypes.IntegrityVerificationJob, error) {
 	started, errStarted := time.Parse(time.RFC3339Nano, row.Started)
 	completed, errCompleted := time.Parse(time.RFC3339Nano, row.Completed)
 	var sample *string
@@ -234,9 +254,7 @@ func putScheduledJob(tx *Tx, v *stotypes.ScheduledJob) error {
 		Schedule:    v.Schedule,
 		NextRun:     v.NextRun.Format(time.RFC3339Nano),
 	}
-	if v.Enabled {
-		params.Enabled = 1
-	}
+	params.Enabled = sqliteBool(v.Enabled)
 	if v.LastRun != nil {
 		params.LastRunStarted = sql.NullString{String: v.LastRun.Started.Format(time.RFC3339Nano), Valid: true}
 		params.LastRunFinished = sql.NullString{String: v.LastRun.Finished.Format(time.RFC3339Nano), Valid: true}
@@ -245,7 +263,7 @@ func putScheduledJob(tx *Tx, v *stotypes.ScheduledJob) error {
 	return tx.q.PutScheduledJob(tx.ctx, params)
 }
 
-func decodeScheduledJob(row dbsql.ScheduledJob) (stotypes.ScheduledJob, error) {
+func decodeScheduledJob(_ *Tx, row dbsql.ScheduledJob) (stotypes.ScheduledJob, error) {
 	nextRun, err := time.Parse(time.RFC3339Nano, row.NextRun)
 	if err != nil {
 		return stotypes.ScheduledJob{}, err
@@ -289,7 +307,7 @@ func putDirectory(tx *Tx, v *stotypes.Directory) error {
 	})
 }
 
-func decodeDirectory(row dbsql.Directory) (stotypes.Directory, error) {
+func decodeDirectory(_ *Tx, row dbsql.Directory) (stotypes.Directory, error) {
 	created, err := time.Parse(time.RFC3339Nano, row.Created)
 	if err != nil {
 		return stotypes.Directory{}, err
@@ -309,84 +327,19 @@ func decodeDirectory(row dbsql.Directory) (stotypes.Directory, error) {
 	return v, err
 }
 
-func putCollection(tx *Tx, v *stotypes.Collection) error {
-	encryptionKeys, err := encodeJSON(v.EncryptionKeys)
-	if err != nil {
-		return err
-	}
-	changesets, err := encodeJSON(v.Changesets)
-	if err != nil {
-		return err
-	}
-	metadata, err := encodeJSON(v.Metadata)
-	if err != nil {
-		return err
-	}
-	tags, err := encodeJSON(v.Tags)
-	if err != nil {
-		return err
-	}
-	if err := tx.q.PutCollection(tx.ctx, dbsql.PutCollectionParams{
-		ID:                 v.ID,
-		Created:            v.Created.Format(time.RFC3339Nano),
-		Directory:          v.Directory,
-		Name:               v.Name,
-		Description:        v.Description,
-		Sensitivity:        int64(v.Sensitivity),
-		ReplicationPolicy:  v.ReplicationPolicy,
-		Head:               v.Head,
-		EncryptionKeysJSON: encryptionKeys,
-		ChangesetsJSON:     changesets,
-		MetadataJSON:       metadata,
-		Rating:             int64(v.Rating),
-		TagsJSON:           tags,
-		GlobalVersion:      binary.BigEndian.AppendUint64(nil, v.GlobalVersion),
-	}); err != nil {
-		return err
-	}
-	if err := tx.q.ClearCollectionDEKs(tx.ctx, v.ID); err != nil {
-		return err
-	}
-	for _, key := range v.EncryptionKeys {
-		if err := tx.q.AddCollectionDEK(tx.ctx, dbsql.AddCollectionDEKParams{DekID: key.KeyID, CollectionID: v.ID}); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func decodeCollection(row dbsql.Collection) (stotypes.Collection, error) {
-	created, err := time.Parse(time.RFC3339Nano, row.Created)
-	if err != nil {
-		return stotypes.Collection{}, err
-	}
-	v := stotypes.Collection{
-		ID:                row.ID,
-		Created:           created,
-		Directory:         row.Directory,
-		Name:              row.Name,
-		Description:       row.Description,
-		Sensitivity:       int(row.Sensitivity),
-		ReplicationPolicy: row.ReplicationPolicy,
-		Head:              row.Head,
-		Rating:            int(row.Rating),
-		GlobalVersion:     binary.BigEndian.Uint64(row.GlobalVersion),
-	}
-	err = errors.Join(
-		decodeJSON(row.EncryptionKeysJSON, &v.EncryptionKeys),
-		decodeJSON(row.ChangesetsJSON, &v.Changesets),
-		decodeJSON(row.MetadataJSON, &v.Metadata),
-		decodeJSON(row.TagsJSON, &v.Tags),
-	)
-	return v, err
-}
-
 func decodeOptionalTime(value sql.NullString) (*time.Time, error) {
 	if !value.Valid {
 		return nil, nil
 	}
 	t, err := time.Parse(time.RFC3339Nano, value.String)
 	return &t, err
+}
+
+func sqliteBool(value bool) int64 {
+	if value {
+		return 1
+	}
+	return 0
 }
 
 // SQL NULL preserves nil slices and maps without conflating them with empty JSON values.

@@ -54,9 +54,17 @@ CREATE TABLE key_encryption_keys (
 CREATE TABLE replication_policies (
     id TEXT PRIMARY KEY NOT NULL,
     name TEXT NOT NULL,
-    desired_volumes_json TEXT CHECK (json_type(desired_volumes_json) = 'array'),
+    desired_volumes_present INTEGER NOT NULL CHECK (desired_volumes_present IN (FALSE, TRUE)),
     min_zones INTEGER NOT NULL
 ) STRICT, WITHOUT ROWID;
+
+CREATE TABLE replication_policy_volumes (
+    policy_id TEXT NOT NULL REFERENCES replication_policies (id) ON DELETE CASCADE,
+    position INTEGER NOT NULL CHECK (position >= 0),
+    volume_id INTEGER NOT NULL,
+    PRIMARY KEY (policy_id, position)
+) STRICT, WITHOUT ROWID;
+CREATE INDEX replication_policy_volumes_by_volume ON replication_policy_volumes (volume_id, policy_id);
 
 CREATE TABLE volumes (
     id INTEGER PRIMARY KEY,
@@ -67,8 +75,7 @@ CREATE TABLE volumes (
     serial_number TEXT NOT NULL,
     technology TEXT NOT NULL,
     smart_id TEXT NOT NULL,
-    -- Preserve the existing serialized report verbatim, including an empty report.
-    smart_report TEXT NOT NULL,
+    smart_report_json TEXT CHECK (json_type(smart_report_json) = 'object'),
     zone TEXT NOT NULL,
     enclosure TEXT NOT NULL,
     enclosure_slot INTEGER NOT NULL,
@@ -140,8 +147,8 @@ CREATE TABLE collections (
     sensitivity INTEGER NOT NULL,
     replication_policy TEXT NOT NULL,
     head TEXT NOT NULL,
-    encryption_keys_json TEXT CHECK (json_type(encryption_keys_json) = 'array'),
-    changesets_json TEXT CHECK (json_type(changesets_json) = 'array'),
+    encryption_keys_present INTEGER NOT NULL CHECK (encryption_keys_present IN (FALSE, TRUE)),
+    changesets_present INTEGER NOT NULL CHECK (changesets_present IN (FALSE, TRUE)),
     metadata_json TEXT CHECK (json_type(metadata_json) = 'object'),
     rating INTEGER NOT NULL,
     tags_json TEXT CHECK (json_type(tags_json) = 'array'),
@@ -152,8 +159,22 @@ CREATE INDEX collections_by_directory ON collections (directory, id);
 CREATE INDEX collections_by_version ON collections (global_version, id);
 
 CREATE TABLE collection_deks (
-    dek_id TEXT NOT NULL,
     collection_id TEXT NOT NULL REFERENCES collections (id) ON DELETE CASCADE,
-    PRIMARY KEY (collection_id, dek_id)
+    position INTEGER NOT NULL CHECK (position >= 0),
+    dek_id TEXT NOT NULL,
+    slots_json TEXT CHECK (json_type(slots_json) = 'array'),
+    PRIMARY KEY (collection_id, position)
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX collections_by_dek ON collection_deks (dek_id, collection_id);
+
+CREATE TABLE collection_changesets (
+    collection_id TEXT NOT NULL REFERENCES collections (id) ON DELETE CASCADE,
+    position INTEGER NOT NULL CHECK (position >= 0),
+    id TEXT NOT NULL,
+    parent TEXT NOT NULL,
+    created TEXT NOT NULL,
+    files_created_json TEXT CHECK (json_type(files_created_json) = 'array'),
+    files_updated_json TEXT CHECK (json_type(files_updated_json) = 'array'),
+    files_deleted_json TEXT CHECK (json_type(files_deleted_json) = 'array'),
+    PRIMARY KEY (collection_id, position)
+) STRICT, WITHOUT ROWID;

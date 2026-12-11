@@ -27,25 +27,38 @@ type Client struct {
 }
 
 type Collection struct {
-	ID                 string
-	Created            string
-	Directory          string
-	Name               string
-	Description        string
-	Sensitivity        int64
-	ReplicationPolicy  string
-	Head               string
-	EncryptionKeysJSON sql.NullString
-	ChangesetsJSON     sql.NullString
-	MetadataJSON       sql.NullString
-	Rating             int64
-	TagsJSON           sql.NullString
-	GlobalVersion      []byte
+	ID                    string
+	Created               string
+	Directory             string
+	Name                  string
+	Description           string
+	Sensitivity           int64
+	ReplicationPolicy     string
+	Head                  string
+	EncryptionKeysPresent int64
+	ChangesetsPresent     int64
+	MetadataJSON          sql.NullString
+	Rating                int64
+	TagsJSON              sql.NullString
+	GlobalVersion         []byte
+}
+
+type CollectionChangeset struct {
+	CollectionID     string
+	Position         int64
+	ID               string
+	Parent           string
+	Created          string
+	FilesCreatedJSON sql.NullString
+	FilesUpdatedJSON sql.NullString
+	FilesDeletedJSON sql.NullString
 }
 
 type CollectionDek struct {
-	DekID        string
 	CollectionID string
+	Position     int64
+	DekID        string
+	SlotsJSON    sql.NullString
 }
 
 type Config struct {
@@ -113,10 +126,16 @@ type PragmaQuickCheck struct {
 }
 
 type ReplicationPolicy struct {
-	ID                 string
-	Name               string
-	DesiredVolumesJSON sql.NullString
-	MinZones           int64
+	ID                    string
+	Name                  string
+	DesiredVolumesPresent int64
+	MinZones              int64
+}
+
+type ReplicationPolicyVolume struct {
+	PolicyID string
+	Position int64
+	VolumeID int64
 }
 
 type ScheduledJob struct {
@@ -140,7 +159,7 @@ type Volume struct {
 	SerialNumber       string
 	Technology         string
 	SmartID            string
-	SmartReport        string
+	SmartReportJSON    sql.NullString
 	Zone               string
 	Enclosure          string
 	EnclosureSlot      int64

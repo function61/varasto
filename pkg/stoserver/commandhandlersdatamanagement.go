@@ -77,17 +77,14 @@ func (c *cHandlers) VolumeDecommission(cmd *stoservertypes.VolumeDecommission, c
 			return err
 		}
 
-		if err := stodb.ReplicationPolicyRepository.Each(func(record any) error {
-			policy := record.(*stotypes.ReplicationPolicy)
-
-			if slices.Contains(policy.DesiredVolumes, vol.ID) {
-				return fmt.Errorf("policy '%s' still wants to write data to the volume you're trying to decommission",
-					policy.Name)
-			}
-
-			return nil
-		}, tx); err != nil {
+		policyName, err := stodb.Read(tx).ReplicationPolicyNameForVolume(vol.ID)
+		if err != nil {
 			return err
+		}
+		if policyName != nil {
+			return fmt.Errorf(
+				"policy '%s' still wants to write data to the volume you're trying to decommission",
+				*policyName)
 		}
 
 		hasQueuedWrites, err := storeplication.HasQueuedWriteIOsForVolume(vol.ID, tx)
@@ -446,7 +443,7 @@ func (c *cHandlers) DatabaseDiscoverReconcilableReplicationPolicies(cmd *stoserv
 		if coll.ReplicationPolicy != effectiveReplPolicyId {
 			coll.ReplicationPolicy = effectiveReplPolicyId
 
-			if err := stodb.CollectionRepository.Update(coll, tx); err != nil {
+			if err := stodb.SaveCollectionWithoutHistory(tx, coll); err != nil {
 				return err
 			}
 
@@ -692,16 +689,14 @@ func iterateDirectoriesRecursively(
 }
 
 func noReplicationPolicyPlacesNewDataToVolume(volID int, tx *stodb.Tx) error {
-	return stodb.ReplicationPolicyRepository.Each(func(record any) error {
-		policy := record.(*stotypes.ReplicationPolicy)
-
-		if slices.Contains(policy.DesiredVolumes, volID) {
-			return fmt.Errorf("replication policy '%s' sends new data to your volume",
-				policy.Name)
-		}
-
-		return nil
-	}, tx)
+	policyName, err := stodb.Read(tx).ReplicationPolicyNameForVolume(volID)
+	if err != nil {
+		return err
+	}
+	if policyName != nil {
+		return fmt.Errorf("replication policy '%s' sends new data to your volume", *policyName)
+	}
+	return nil
 }
 
 // check if blob has redundancy or zoning problems according to a given policy

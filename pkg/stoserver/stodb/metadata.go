@@ -98,13 +98,25 @@ func (d *Lookups) ReplicationPolicy(id string) (*stotypes.ReplicationPolicy, err
 	return ReplicationPolicyRepository.load(d.tx, id)
 }
 
+// Return the name of the policy with the lowest matching ID, or nil if none targets the volume.
+func (d *Lookups) ReplicationPolicyNameForVolume(volumeID int) (*string, error) {
+	name, err := d.tx.q.FirstReplicationPolicyNameForVolume(d.tx.ctx, int64(volumeID))
+	if errors.Is(err, ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &name, nil
+}
+
 func (d *Lookups) IntegrityVerificationJob(id string) (*stotypes.IntegrityVerificationJob, error) {
 	return IntegrityVerificationJobRepository.load(d.tx, id)
 }
 
 func (d *Lookups) SubDirectories(parent string) ([]stotypes.Directory, error) {
 	results := []stotypes.Directory{}
-	err := DirectoryRepository.each("", func(after string) ([]dbsql.Directory, error) {
+	err := DirectoryRepository.each(d.tx, "", func(after string) ([]dbsql.Directory, error) {
 		return d.tx.q.ListSubdirectories(d.tx.ctx, dbsql.ListSubdirectoriesParams{
 			Parent:   sql.NullString{String: parent, Valid: parent != ""},
 			Cursor:   after,
@@ -119,7 +131,7 @@ func (d *Lookups) SubDirectories(parent string) ([]stotypes.Directory, error) {
 
 func (d *Lookups) CollectionsByDirectory(directory string) ([]stotypes.Collection, error) {
 	results := []stotypes.Collection{}
-	err := CollectionRepository.each("", func(after string) ([]dbsql.Collection, error) {
+	err := CollectionRepository.each(d.tx, "", func(after string) ([]dbsql.Collection, error) {
 		return d.tx.q.CollectionsInDirectory(d.tx.ctx, dbsql.CollectionsInDirectoryParams{
 			Directory: directory,
 			Cursor:    after,
@@ -155,6 +167,21 @@ func (d *Lookups) EachCollectionWithDEK(dekID string, fn func(id string) error) 
 	}
 }
 
+func (d *Lookups) CollectionDEK(collectionID string, dekID string) (*stotypes.KeyEnvelope, error) {
+	row, err := d.tx.q.GetCollectionDEK(d.tx.ctx, dbsql.GetCollectionDEKParams{
+		CollectionID: collectionID,
+		DekID:        dekID,
+	})
+	if err != nil {
+		return nil, err
+	}
+	envelope, err := decodeCollectionDEK(row)
+	if err != nil {
+		return nil, err
+	}
+	return &envelope, nil
+}
+
 func (d *Lookups) CollectionChanges(after uint64, limit int64) ([]CollectionChange, error) {
 	rows, err := d.tx.q.CollectionChangesAfter(d.tx.ctx, dbsql.CollectionChangesAfterParams{
 		Cursor:   binary.BigEndian.AppendUint64(nil, after),
@@ -183,7 +210,7 @@ type metadataRepository[T any, K ~string | ~int64, Row any] struct {
 	delete func(q *dbsql.Queries, ctx context.Context, id K) (sql.Result, error)
 	put    func(tx *Tx, v *T) error
 	list   func(tx *Tx, after K) ([]Row, error)
-	decode func(row Row) (T, error)
+	decode func(tx *Tx, row Row) (T, error)
 }
 
 func newMetadataRepository[T any, K ~string | ~int64, Row any, L ~struct {
@@ -196,7 +223,7 @@ func newMetadataRepository[T any, K ~string | ~int64, Row any, L ~struct {
 	deleteRow func(q *dbsql.Queries, ctx context.Context, id K) (sql.Result, error),
 	list func(q *dbsql.Queries, ctx context.Context, arg L) ([]Row, error),
 	put func(tx *Tx, v *T) error,
-	decode func(row Row) (T, error),
+	decode func(tx *Tx, row Row) (T, error),
 ) metadataRepository[T, K, Row] {
 	return metadataRepository[T, K, Row]{
 		start:  start,
@@ -216,7 +243,7 @@ func (r metadataRepository[T, K, Row]) load(tx *Tx, id K) (*T, error) {
 	if err != nil {
 		return nil, err
 	}
-	result, err := r.decode(row)
+	result, err := r.decode(tx, row)
 	if err != nil {
 		return nil, fmt.Errorf("decode record %v: %w", id, err)
 	}
@@ -240,12 +267,12 @@ func (r metadataRepository[T, K, Row]) Delete(record *T, tx *Tx) error {
 }
 
 func (r metadataRepository[T, K, Row]) Each(fn func(record any) error, tx *Tx) error {
-	return r.each(r.start, func(after K) ([]Row, error) {
+	return r.each(tx, r.start, func(after K) ([]Row, error) {
 		return r.list(tx, after)
 	}, func(record *T) error { return fn(record) })
 }
 
-func (r metadataRepository[T, K, Row]) each(after K, page func(after K) ([]Row, error), fn func(record *T) error) error {
+func (r metadataRepository[T, K, Row]) each(tx *Tx, after K, page func(after K) ([]Row, error), fn func(record *T) error) error {
 	for {
 		// Read and close the page before invoking callbacks. Some callbacks
 		// update the same table in the current transaction.
@@ -254,7 +281,7 @@ func (r metadataRepository[T, K, Row]) each(after K, page func(after K) ([]Row, 
 			return err
 		}
 		for _, row := range rows {
-			value, err := r.decode(row)
+			value, err := r.decode(tx, row)
 			if err != nil {
 				return err
 			}

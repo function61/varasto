@@ -95,7 +95,7 @@ func (c *cHandlers) CollectionPullTmdbMetadata(cmd *stoservertypes.CollectionPul
 
 		collection.BumpGlobalVersion()
 
-		return stodb.CollectionRepository.Update(collection, tx)
+		return stodb.SaveCollectionWithoutHistory(tx, collection)
 	})
 }
 
@@ -158,7 +158,7 @@ func (c *cHandlers) DirectoryPullTmdbMetadata(cmd *stoservertypes.DirectoryPullT
 
 		metaColl.BumpGlobalVersion()
 
-		return stodb.CollectionRepository.Update(metaColl, tx)
+		return stodb.SaveCollectionWithoutHistory(tx, metaColl)
 	})
 }
 
@@ -307,7 +307,7 @@ func (c *cHandlers) CollectionRefreshMetadataAutomatically(cmd *stoservertypes.C
 
 				coll.BumpGlobalVersion()
 
-				if err := stodb.CollectionRepository.Update(coll, tx); err != nil {
+				if err := stodb.SaveCollectionWithoutHistory(tx, coll); err != nil {
 					return err
 				}
 			}
@@ -400,7 +400,7 @@ func (c *cHandlers) CollectionPullIgdbMetadata(cmd *stoservertypes.CollectionPul
 
 		coll.BumpGlobalVersion()
 
-		return stodb.CollectionRepository.Update(coll, tx)
+		return stodb.SaveCollectionWithoutHistory(tx, coll)
 	})
 }
 

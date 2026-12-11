@@ -655,11 +655,6 @@ func commitChangesetInternal(
 
 				// inject copy of DEK re-encrypted for target collection's DEKs
 				coll.EncryptionKeys = append(coll.EncryptionKeys, *env)
-
-				// TODO: is this update required? we'll update coll later anyway..
-				if err := stodb.CollectionRepository.Update(coll, tx); err != nil {
-					return httpErr(err.Error(), http.StatusInternalServerError)
-				}
 			}
 
 			if err := stodb.BlobRepository.Update(blob, tx); err != nil {
@@ -673,7 +668,7 @@ func commitChangesetInternal(
 		return httpErr(err.Error(), http.StatusBadRequest)
 	}
 
-	if err := stodb.CollectionRepository.Update(coll, tx); err != nil {
+	if err := stodb.SaveCollectionWithAppendedChangeset(tx, coll); err != nil {
 		return httpErr(err.Error(), http.StatusInternalServerError)
 	}
 	if err := tx.Commit(); err != nil {

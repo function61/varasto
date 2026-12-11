@@ -24,11 +24,14 @@ func New(db DBTX) *Queries {
 func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	q := Queries{db: db}
 	var err error
-	if q.addCollectionDEKStmt, err = db.PrepareContext(ctx, addCollectionDEK); err != nil {
-		return nil, fmt.Errorf("error preparing query AddCollectionDEK: %w", err)
+	if q.addCollectionChangesetStmt, err = db.PrepareContext(ctx, addCollectionChangeset); err != nil {
+		return nil, fmt.Errorf("error preparing query AddCollectionChangeset: %w", err)
 	}
 	if q.addPendingReplicationStmt, err = db.PrepareContext(ctx, addPendingReplication); err != nil {
 		return nil, fmt.Errorf("error preparing query AddPendingReplication: %w", err)
+	}
+	if q.addReplicationPolicyVolumeStmt, err = db.PrepareContext(ctx, addReplicationPolicyVolume); err != nil {
+		return nil, fmt.Errorf("error preparing query AddReplicationPolicyVolume: %w", err)
 	}
 	if q.applicationIDStmt, err = db.PrepareContext(ctx, applicationID); err != nil {
 		return nil, fmt.Errorf("error preparing query ApplicationID: %w", err)
@@ -36,8 +39,11 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.checkDatabaseStmt, err = db.PrepareContext(ctx, checkDatabase); err != nil {
 		return nil, fmt.Errorf("error preparing query CheckDatabase: %w", err)
 	}
-	if q.clearCollectionDEKsStmt, err = db.PrepareContext(ctx, clearCollectionDEKs); err != nil {
-		return nil, fmt.Errorf("error preparing query ClearCollectionDEKs: %w", err)
+	if q.clearCollectionChangesetsStmt, err = db.PrepareContext(ctx, clearCollectionChangesets); err != nil {
+		return nil, fmt.Errorf("error preparing query ClearCollectionChangesets: %w", err)
+	}
+	if q.clearReplicationPolicyVolumesStmt, err = db.PrepareContext(ctx, clearReplicationPolicyVolumes); err != nil {
+		return nil, fmt.Errorf("error preparing query ClearReplicationPolicyVolumes: %w", err)
 	}
 	if q.collectionChangesAfterStmt, err = db.PrepareContext(ctx, collectionChangesAfter); err != nil {
 		return nil, fmt.Errorf("error preparing query CollectionChangesAfter: %w", err)
@@ -87,6 +93,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deleteVolumeMountStmt, err = db.PrepareContext(ctx, deleteVolumeMount); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteVolumeMount: %w", err)
 	}
+	if q.firstReplicationPolicyNameForVolumeStmt, err = db.PrepareContext(ctx, firstReplicationPolicyNameForVolume); err != nil {
+		return nil, fmt.Errorf("error preparing query FirstReplicationPolicyNameForVolume: %w", err)
+	}
 	if q.getBlobStmt, err = db.PrepareContext(ctx, getBlob); err != nil {
 		return nil, fmt.Errorf("error preparing query GetBlob: %w", err)
 	}
@@ -95,6 +104,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.getCollectionStmt, err = db.PrepareContext(ctx, getCollection); err != nil {
 		return nil, fmt.Errorf("error preparing query GetCollection: %w", err)
+	}
+	if q.getCollectionDEKStmt, err = db.PrepareContext(ctx, getCollectionDEK); err != nil {
+		return nil, fmt.Errorf("error preparing query GetCollectionDEK: %w", err)
 	}
 	if q.getConfigStmt, err = db.PrepareContext(ctx, getConfig); err != nil {
 		return nil, fmt.Errorf("error preparing query GetConfig: %w", err)
@@ -138,6 +150,12 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listClientsStmt, err = db.PrepareContext(ctx, listClients); err != nil {
 		return nil, fmt.Errorf("error preparing query ListClients: %w", err)
 	}
+	if q.listCollectionChangesetsStmt, err = db.PrepareContext(ctx, listCollectionChangesets); err != nil {
+		return nil, fmt.Errorf("error preparing query ListCollectionChangesets: %w", err)
+	}
+	if q.listCollectionDEKsStmt, err = db.PrepareContext(ctx, listCollectionDEKs); err != nil {
+		return nil, fmt.Errorf("error preparing query ListCollectionDEKs: %w", err)
+	}
 	if q.listCollectionsStmt, err = db.PrepareContext(ctx, listCollections); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCollections: %w", err)
 	}
@@ -162,6 +180,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listReplicationPoliciesStmt, err = db.PrepareContext(ctx, listReplicationPolicies); err != nil {
 		return nil, fmt.Errorf("error preparing query ListReplicationPolicies: %w", err)
 	}
+	if q.listReplicationPolicyVolumesStmt, err = db.PrepareContext(ctx, listReplicationPolicyVolumes); err != nil {
+		return nil, fmt.Errorf("error preparing query ListReplicationPolicyVolumes: %w", err)
+	}
 	if q.listScheduledJobsStmt, err = db.PrepareContext(ctx, listScheduledJobs); err != nil {
 		return nil, fmt.Errorf("error preparing query ListScheduledJobs: %w", err)
 	}
@@ -179,6 +200,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.putCollectionStmt, err = db.PrepareContext(ctx, putCollection); err != nil {
 		return nil, fmt.Errorf("error preparing query PutCollection: %w", err)
+	}
+	if q.putCollectionDEKStmt, err = db.PrepareContext(ctx, putCollectionDEK); err != nil {
+		return nil, fmt.Errorf("error preparing query PutCollectionDEK: %w", err)
 	}
 	if q.putConfigStmt, err = db.PrepareContext(ctx, putConfig); err != nil {
 		return nil, fmt.Errorf("error preparing query PutConfig: %w", err)
@@ -210,6 +234,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.removePendingReplicationStmt, err = db.PrepareContext(ctx, removePendingReplication); err != nil {
 		return nil, fmt.Errorf("error preparing query RemovePendingReplication: %w", err)
 	}
+	if q.trimCollectionDEKsStmt, err = db.PrepareContext(ctx, trimCollectionDEKs); err != nil {
+		return nil, fmt.Errorf("error preparing query TrimCollectionDEKs: %w", err)
+	}
 	if q.updateBlobStmt, err = db.PrepareContext(ctx, updateBlob); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateBlob: %w", err)
 	}
@@ -218,14 +245,19 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 
 func (q *Queries) Close() error {
 	var err error
-	if q.addCollectionDEKStmt != nil {
-		if cerr := q.addCollectionDEKStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing addCollectionDEKStmt: %w", cerr)
+	if q.addCollectionChangesetStmt != nil {
+		if cerr := q.addCollectionChangesetStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing addCollectionChangesetStmt: %w", cerr)
 		}
 	}
 	if q.addPendingReplicationStmt != nil {
 		if cerr := q.addPendingReplicationStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing addPendingReplicationStmt: %w", cerr)
+		}
+	}
+	if q.addReplicationPolicyVolumeStmt != nil {
+		if cerr := q.addReplicationPolicyVolumeStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing addReplicationPolicyVolumeStmt: %w", cerr)
 		}
 	}
 	if q.applicationIDStmt != nil {
@@ -238,9 +270,14 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing checkDatabaseStmt: %w", cerr)
 		}
 	}
-	if q.clearCollectionDEKsStmt != nil {
-		if cerr := q.clearCollectionDEKsStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing clearCollectionDEKsStmt: %w", cerr)
+	if q.clearCollectionChangesetsStmt != nil {
+		if cerr := q.clearCollectionChangesetsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing clearCollectionChangesetsStmt: %w", cerr)
+		}
+	}
+	if q.clearReplicationPolicyVolumesStmt != nil {
+		if cerr := q.clearReplicationPolicyVolumesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing clearReplicationPolicyVolumesStmt: %w", cerr)
 		}
 	}
 	if q.collectionChangesAfterStmt != nil {
@@ -323,6 +360,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing deleteVolumeMountStmt: %w", cerr)
 		}
 	}
+	if q.firstReplicationPolicyNameForVolumeStmt != nil {
+		if cerr := q.firstReplicationPolicyNameForVolumeStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing firstReplicationPolicyNameForVolumeStmt: %w", cerr)
+		}
+	}
 	if q.getBlobStmt != nil {
 		if cerr := q.getBlobStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getBlobStmt: %w", cerr)
@@ -336,6 +378,11 @@ func (q *Queries) Close() error {
 	if q.getCollectionStmt != nil {
 		if cerr := q.getCollectionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getCollectionStmt: %w", cerr)
+		}
+	}
+	if q.getCollectionDEKStmt != nil {
+		if cerr := q.getCollectionDEKStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getCollectionDEKStmt: %w", cerr)
 		}
 	}
 	if q.getConfigStmt != nil {
@@ -408,6 +455,16 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listClientsStmt: %w", cerr)
 		}
 	}
+	if q.listCollectionChangesetsStmt != nil {
+		if cerr := q.listCollectionChangesetsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listCollectionChangesetsStmt: %w", cerr)
+		}
+	}
+	if q.listCollectionDEKsStmt != nil {
+		if cerr := q.listCollectionDEKsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listCollectionDEKsStmt: %w", cerr)
+		}
+	}
 	if q.listCollectionsStmt != nil {
 		if cerr := q.listCollectionsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listCollectionsStmt: %w", cerr)
@@ -448,6 +505,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listReplicationPoliciesStmt: %w", cerr)
 		}
 	}
+	if q.listReplicationPolicyVolumesStmt != nil {
+		if cerr := q.listReplicationPolicyVolumesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listReplicationPolicyVolumesStmt: %w", cerr)
+		}
+	}
 	if q.listScheduledJobsStmt != nil {
 		if cerr := q.listScheduledJobsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listScheduledJobsStmt: %w", cerr)
@@ -476,6 +538,11 @@ func (q *Queries) Close() error {
 	if q.putCollectionStmt != nil {
 		if cerr := q.putCollectionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing putCollectionStmt: %w", cerr)
+		}
+	}
+	if q.putCollectionDEKStmt != nil {
+		if cerr := q.putCollectionDEKStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing putCollectionDEKStmt: %w", cerr)
 		}
 	}
 	if q.putConfigStmt != nil {
@@ -528,6 +595,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing removePendingReplicationStmt: %w", cerr)
 		}
 	}
+	if q.trimCollectionDEKsStmt != nil {
+		if cerr := q.trimCollectionDEKsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing trimCollectionDEKsStmt: %w", cerr)
+		}
+	}
 	if q.updateBlobStmt != nil {
 		if cerr := q.updateBlobStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing updateBlobStmt: %w", cerr)
@@ -570,139 +642,157 @@ func (q *Queries) queryRow(ctx context.Context, stmt *sql.Stmt, query string, ar
 }
 
 type Queries struct {
-	db                                 DBTX
-	tx                                 *sql.Tx
-	addCollectionDEKStmt               *sql.Stmt
-	addPendingReplicationStmt          *sql.Stmt
-	applicationIDStmt                  *sql.Stmt
-	checkDatabaseStmt                  *sql.Stmt
-	clearCollectionDEKsStmt            *sql.Stmt
-	collectionChangesAfterStmt         *sql.Stmt
-	collectionsInDirectoryStmt         *sql.Stmt
-	collectionsWithDEKStmt             *sql.Stmt
-	countBlobsStmt                     *sql.Stmt
-	countPendingReplicationStmt        *sql.Stmt
-	deleteBlobStmt                     *sql.Stmt
-	deleteClientStmt                   *sql.Stmt
-	deleteCollectionStmt               *sql.Stmt
-	deleteDirectoryStmt                *sql.Stmt
-	deleteIntegrityVerificationJobStmt *sql.Stmt
-	deleteKeyEncryptionKeyStmt         *sql.Stmt
-	deleteNodeStmt                     *sql.Stmt
-	deleteReplicationPolicyStmt        *sql.Stmt
-	deleteScheduledJobStmt             *sql.Stmt
-	deleteVolumeStmt                   *sql.Stmt
-	deleteVolumeMountStmt              *sql.Stmt
-	getBlobStmt                        *sql.Stmt
-	getClientStmt                      *sql.Stmt
-	getCollectionStmt                  *sql.Stmt
-	getConfigStmt                      *sql.Stmt
-	getDirectoryStmt                   *sql.Stmt
-	getIntegrityVerificationJobStmt    *sql.Stmt
-	getKeyEncryptionKeyStmt            *sql.Stmt
-	getNodeStmt                        *sql.Stmt
-	getReplicationPolicyStmt           *sql.Stmt
-	getScheduledJobStmt                *sql.Stmt
-	getVolumeStmt                      *sql.Stmt
-	getVolumeMountStmt                 *sql.Stmt
-	hasPendingReplicationStmt          *sql.Stmt
-	insertBlobStmt                     *sql.Stmt
-	listBlobsAfterStmt                 *sql.Stmt
-	listBlobsFromStmt                  *sql.Stmt
-	listClientsStmt                    *sql.Stmt
-	listCollectionsStmt                *sql.Stmt
-	listDirectoriesStmt                *sql.Stmt
-	listIntegrityVerificationJobsStmt  *sql.Stmt
-	listKeyEncryptionKeysStmt          *sql.Stmt
-	listNodesStmt                      *sql.Stmt
-	listPendingReplicationAfterStmt    *sql.Stmt
-	listPendingReplicationFromStmt     *sql.Stmt
-	listReplicationPoliciesStmt        *sql.Stmt
-	listScheduledJobsStmt              *sql.Stmt
-	listSubdirectoriesStmt             *sql.Stmt
-	listVolumeMountsStmt               *sql.Stmt
-	listVolumesStmt                    *sql.Stmt
-	putClientStmt                      *sql.Stmt
-	putCollectionStmt                  *sql.Stmt
-	putConfigStmt                      *sql.Stmt
-	putDirectoryStmt                   *sql.Stmt
-	putIntegrityVerificationJobStmt    *sql.Stmt
-	putKeyEncryptionKeyStmt            *sql.Stmt
-	putNodeStmt                        *sql.Stmt
-	putReplicationPolicyStmt           *sql.Stmt
-	putScheduledJobStmt                *sql.Stmt
-	putVolumeStmt                      *sql.Stmt
-	putVolumeMountStmt                 *sql.Stmt
-	removePendingReplicationStmt       *sql.Stmt
-	updateBlobStmt                     *sql.Stmt
+	db                                      DBTX
+	tx                                      *sql.Tx
+	addCollectionChangesetStmt              *sql.Stmt
+	addPendingReplicationStmt               *sql.Stmt
+	addReplicationPolicyVolumeStmt          *sql.Stmt
+	applicationIDStmt                       *sql.Stmt
+	checkDatabaseStmt                       *sql.Stmt
+	clearCollectionChangesetsStmt           *sql.Stmt
+	clearReplicationPolicyVolumesStmt       *sql.Stmt
+	collectionChangesAfterStmt              *sql.Stmt
+	collectionsInDirectoryStmt              *sql.Stmt
+	collectionsWithDEKStmt                  *sql.Stmt
+	countBlobsStmt                          *sql.Stmt
+	countPendingReplicationStmt             *sql.Stmt
+	deleteBlobStmt                          *sql.Stmt
+	deleteClientStmt                        *sql.Stmt
+	deleteCollectionStmt                    *sql.Stmt
+	deleteDirectoryStmt                     *sql.Stmt
+	deleteIntegrityVerificationJobStmt      *sql.Stmt
+	deleteKeyEncryptionKeyStmt              *sql.Stmt
+	deleteNodeStmt                          *sql.Stmt
+	deleteReplicationPolicyStmt             *sql.Stmt
+	deleteScheduledJobStmt                  *sql.Stmt
+	deleteVolumeStmt                        *sql.Stmt
+	deleteVolumeMountStmt                   *sql.Stmt
+	firstReplicationPolicyNameForVolumeStmt *sql.Stmt
+	getBlobStmt                             *sql.Stmt
+	getClientStmt                           *sql.Stmt
+	getCollectionStmt                       *sql.Stmt
+	getCollectionDEKStmt                    *sql.Stmt
+	getConfigStmt                           *sql.Stmt
+	getDirectoryStmt                        *sql.Stmt
+	getIntegrityVerificationJobStmt         *sql.Stmt
+	getKeyEncryptionKeyStmt                 *sql.Stmt
+	getNodeStmt                             *sql.Stmt
+	getReplicationPolicyStmt                *sql.Stmt
+	getScheduledJobStmt                     *sql.Stmt
+	getVolumeStmt                           *sql.Stmt
+	getVolumeMountStmt                      *sql.Stmt
+	hasPendingReplicationStmt               *sql.Stmt
+	insertBlobStmt                          *sql.Stmt
+	listBlobsAfterStmt                      *sql.Stmt
+	listBlobsFromStmt                       *sql.Stmt
+	listClientsStmt                         *sql.Stmt
+	listCollectionChangesetsStmt            *sql.Stmt
+	listCollectionDEKsStmt                  *sql.Stmt
+	listCollectionsStmt                     *sql.Stmt
+	listDirectoriesStmt                     *sql.Stmt
+	listIntegrityVerificationJobsStmt       *sql.Stmt
+	listKeyEncryptionKeysStmt               *sql.Stmt
+	listNodesStmt                           *sql.Stmt
+	listPendingReplicationAfterStmt         *sql.Stmt
+	listPendingReplicationFromStmt          *sql.Stmt
+	listReplicationPoliciesStmt             *sql.Stmt
+	listReplicationPolicyVolumesStmt        *sql.Stmt
+	listScheduledJobsStmt                   *sql.Stmt
+	listSubdirectoriesStmt                  *sql.Stmt
+	listVolumeMountsStmt                    *sql.Stmt
+	listVolumesStmt                         *sql.Stmt
+	putClientStmt                           *sql.Stmt
+	putCollectionStmt                       *sql.Stmt
+	putCollectionDEKStmt                    *sql.Stmt
+	putConfigStmt                           *sql.Stmt
+	putDirectoryStmt                        *sql.Stmt
+	putIntegrityVerificationJobStmt         *sql.Stmt
+	putKeyEncryptionKeyStmt                 *sql.Stmt
+	putNodeStmt                             *sql.Stmt
+	putReplicationPolicyStmt                *sql.Stmt
+	putScheduledJobStmt                     *sql.Stmt
+	putVolumeStmt                           *sql.Stmt
+	putVolumeMountStmt                      *sql.Stmt
+	removePendingReplicationStmt            *sql.Stmt
+	trimCollectionDEKsStmt                  *sql.Stmt
+	updateBlobStmt                          *sql.Stmt
 }
 
 func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 	return &Queries{
-		db:                                 tx,
-		tx:                                 tx,
-		addCollectionDEKStmt:               q.addCollectionDEKStmt,
-		addPendingReplicationStmt:          q.addPendingReplicationStmt,
-		applicationIDStmt:                  q.applicationIDStmt,
-		checkDatabaseStmt:                  q.checkDatabaseStmt,
-		clearCollectionDEKsStmt:            q.clearCollectionDEKsStmt,
-		collectionChangesAfterStmt:         q.collectionChangesAfterStmt,
-		collectionsInDirectoryStmt:         q.collectionsInDirectoryStmt,
-		collectionsWithDEKStmt:             q.collectionsWithDEKStmt,
-		countBlobsStmt:                     q.countBlobsStmt,
-		countPendingReplicationStmt:        q.countPendingReplicationStmt,
-		deleteBlobStmt:                     q.deleteBlobStmt,
-		deleteClientStmt:                   q.deleteClientStmt,
-		deleteCollectionStmt:               q.deleteCollectionStmt,
-		deleteDirectoryStmt:                q.deleteDirectoryStmt,
-		deleteIntegrityVerificationJobStmt: q.deleteIntegrityVerificationJobStmt,
-		deleteKeyEncryptionKeyStmt:         q.deleteKeyEncryptionKeyStmt,
-		deleteNodeStmt:                     q.deleteNodeStmt,
-		deleteReplicationPolicyStmt:        q.deleteReplicationPolicyStmt,
-		deleteScheduledJobStmt:             q.deleteScheduledJobStmt,
-		deleteVolumeStmt:                   q.deleteVolumeStmt,
-		deleteVolumeMountStmt:              q.deleteVolumeMountStmt,
-		getBlobStmt:                        q.getBlobStmt,
-		getClientStmt:                      q.getClientStmt,
-		getCollectionStmt:                  q.getCollectionStmt,
-		getConfigStmt:                      q.getConfigStmt,
-		getDirectoryStmt:                   q.getDirectoryStmt,
-		getIntegrityVerificationJobStmt:    q.getIntegrityVerificationJobStmt,
-		getKeyEncryptionKeyStmt:            q.getKeyEncryptionKeyStmt,
-		getNodeStmt:                        q.getNodeStmt,
-		getReplicationPolicyStmt:           q.getReplicationPolicyStmt,
-		getScheduledJobStmt:                q.getScheduledJobStmt,
-		getVolumeStmt:                      q.getVolumeStmt,
-		getVolumeMountStmt:                 q.getVolumeMountStmt,
-		hasPendingReplicationStmt:          q.hasPendingReplicationStmt,
-		insertBlobStmt:                     q.insertBlobStmt,
-		listBlobsAfterStmt:                 q.listBlobsAfterStmt,
-		listBlobsFromStmt:                  q.listBlobsFromStmt,
-		listClientsStmt:                    q.listClientsStmt,
-		listCollectionsStmt:                q.listCollectionsStmt,
-		listDirectoriesStmt:                q.listDirectoriesStmt,
-		listIntegrityVerificationJobsStmt:  q.listIntegrityVerificationJobsStmt,
-		listKeyEncryptionKeysStmt:          q.listKeyEncryptionKeysStmt,
-		listNodesStmt:                      q.listNodesStmt,
-		listPendingReplicationAfterStmt:    q.listPendingReplicationAfterStmt,
-		listPendingReplicationFromStmt:     q.listPendingReplicationFromStmt,
-		listReplicationPoliciesStmt:        q.listReplicationPoliciesStmt,
-		listScheduledJobsStmt:              q.listScheduledJobsStmt,
-		listSubdirectoriesStmt:             q.listSubdirectoriesStmt,
-		listVolumeMountsStmt:               q.listVolumeMountsStmt,
-		listVolumesStmt:                    q.listVolumesStmt,
-		putClientStmt:                      q.putClientStmt,
-		putCollectionStmt:                  q.putCollectionStmt,
-		putConfigStmt:                      q.putConfigStmt,
-		putDirectoryStmt:                   q.putDirectoryStmt,
-		putIntegrityVerificationJobStmt:    q.putIntegrityVerificationJobStmt,
-		putKeyEncryptionKeyStmt:            q.putKeyEncryptionKeyStmt,
-		putNodeStmt:                        q.putNodeStmt,
-		putReplicationPolicyStmt:           q.putReplicationPolicyStmt,
-		putScheduledJobStmt:                q.putScheduledJobStmt,
-		putVolumeStmt:                      q.putVolumeStmt,
-		putVolumeMountStmt:                 q.putVolumeMountStmt,
-		removePendingReplicationStmt:       q.removePendingReplicationStmt,
-		updateBlobStmt:                     q.updateBlobStmt,
+		db:                                      tx,
+		tx:                                      tx,
+		addCollectionChangesetStmt:              q.addCollectionChangesetStmt,
+		addPendingReplicationStmt:               q.addPendingReplicationStmt,
+		addReplicationPolicyVolumeStmt:          q.addReplicationPolicyVolumeStmt,
+		applicationIDStmt:                       q.applicationIDStmt,
+		checkDatabaseStmt:                       q.checkDatabaseStmt,
+		clearCollectionChangesetsStmt:           q.clearCollectionChangesetsStmt,
+		clearReplicationPolicyVolumesStmt:       q.clearReplicationPolicyVolumesStmt,
+		collectionChangesAfterStmt:              q.collectionChangesAfterStmt,
+		collectionsInDirectoryStmt:              q.collectionsInDirectoryStmt,
+		collectionsWithDEKStmt:                  q.collectionsWithDEKStmt,
+		countBlobsStmt:                          q.countBlobsStmt,
+		countPendingReplicationStmt:             q.countPendingReplicationStmt,
+		deleteBlobStmt:                          q.deleteBlobStmt,
+		deleteClientStmt:                        q.deleteClientStmt,
+		deleteCollectionStmt:                    q.deleteCollectionStmt,
+		deleteDirectoryStmt:                     q.deleteDirectoryStmt,
+		deleteIntegrityVerificationJobStmt:      q.deleteIntegrityVerificationJobStmt,
+		deleteKeyEncryptionKeyStmt:              q.deleteKeyEncryptionKeyStmt,
+		deleteNodeStmt:                          q.deleteNodeStmt,
+		deleteReplicationPolicyStmt:             q.deleteReplicationPolicyStmt,
+		deleteScheduledJobStmt:                  q.deleteScheduledJobStmt,
+		deleteVolumeStmt:                        q.deleteVolumeStmt,
+		deleteVolumeMountStmt:                   q.deleteVolumeMountStmt,
+		firstReplicationPolicyNameForVolumeStmt: q.firstReplicationPolicyNameForVolumeStmt,
+		getBlobStmt:                             q.getBlobStmt,
+		getClientStmt:                           q.getClientStmt,
+		getCollectionStmt:                       q.getCollectionStmt,
+		getCollectionDEKStmt:                    q.getCollectionDEKStmt,
+		getConfigStmt:                           q.getConfigStmt,
+		getDirectoryStmt:                        q.getDirectoryStmt,
+		getIntegrityVerificationJobStmt:         q.getIntegrityVerificationJobStmt,
+		getKeyEncryptionKeyStmt:                 q.getKeyEncryptionKeyStmt,
+		getNodeStmt:                             q.getNodeStmt,
+		getReplicationPolicyStmt:                q.getReplicationPolicyStmt,
+		getScheduledJobStmt:                     q.getScheduledJobStmt,
+		getVolumeStmt:                           q.getVolumeStmt,
+		getVolumeMountStmt:                      q.getVolumeMountStmt,
+		hasPendingReplicationStmt:               q.hasPendingReplicationStmt,
+		insertBlobStmt:                          q.insertBlobStmt,
+		listBlobsAfterStmt:                      q.listBlobsAfterStmt,
+		listBlobsFromStmt:                       q.listBlobsFromStmt,
+		listClientsStmt:                         q.listClientsStmt,
+		listCollectionChangesetsStmt:            q.listCollectionChangesetsStmt,
+		listCollectionDEKsStmt:                  q.listCollectionDEKsStmt,
+		listCollectionsStmt:                     q.listCollectionsStmt,
+		listDirectoriesStmt:                     q.listDirectoriesStmt,
+		listIntegrityVerificationJobsStmt:       q.listIntegrityVerificationJobsStmt,
+		listKeyEncryptionKeysStmt:               q.listKeyEncryptionKeysStmt,
+		listNodesStmt:                           q.listNodesStmt,
+		listPendingReplicationAfterStmt:         q.listPendingReplicationAfterStmt,
+		listPendingReplicationFromStmt:          q.listPendingReplicationFromStmt,
+		listReplicationPoliciesStmt:             q.listReplicationPoliciesStmt,
+		listReplicationPolicyVolumesStmt:        q.listReplicationPolicyVolumesStmt,
+		listScheduledJobsStmt:                   q.listScheduledJobsStmt,
+		listSubdirectoriesStmt:                  q.listSubdirectoriesStmt,
+		listVolumeMountsStmt:                    q.listVolumeMountsStmt,
+		listVolumesStmt:                         q.listVolumesStmt,
+		putClientStmt:                           q.putClientStmt,
+		putCollectionStmt:                       q.putCollectionStmt,
+		putCollectionDEKStmt:                    q.putCollectionDEKStmt,
+		putConfigStmt:                           q.putConfigStmt,
+		putDirectoryStmt:                        q.putDirectoryStmt,
+		putIntegrityVerificationJobStmt:         q.putIntegrityVerificationJobStmt,
+		putKeyEncryptionKeyStmt:                 q.putKeyEncryptionKeyStmt,
+		putNodeStmt:                             q.putNodeStmt,
+		putReplicationPolicyStmt:                q.putReplicationPolicyStmt,
+		putScheduledJobStmt:                     q.putScheduledJobStmt,
+		putVolumeStmt:                           q.putVolumeStmt,
+		putVolumeMountStmt:                      q.putVolumeMountStmt,
+		removePendingReplicationStmt:            q.removePendingReplicationStmt,
+		trimCollectionDEKsStmt:                  q.trimCollectionDEKsStmt,
+		updateBlobStmt:                          q.updateBlobStmt,
 	}
 }

@@ -36,14 +36,9 @@ func copyAndReEncryptDekFromAnotherCollection(
 	// search for source collections having this encryption key to see if we
 	// can decrypt the DEK to inject it into another collection
 	if err := stodb.Read(tx).EachCollectionWithDEK(dekID, func(collID string) error {
-		sourceColl, err := stodb.Read(tx).Collection(collID)
+		dekEnvelope, err := stodb.Read(tx).CollectionDEK(collID, dekID)
 		if err != nil {
 			return err
-		}
-
-		dekEnvelope := stotypes.FindDekEnvelope(dekID, sourceColl.EncryptionKeys)
-		if dekEnvelope == nil {
-			return fmt.Errorf("(should not happen) encryption key envelope not found coll: %s", collID)
 		}
 
 		dek, err := ks.DecryptDEK(*dekEnvelope)

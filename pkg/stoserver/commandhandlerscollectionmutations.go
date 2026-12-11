@@ -125,11 +125,11 @@ func (c *cHandlers) CollectionMoveFilesIntoAnotherCollection(cmd *stoservertypes
 			return err
 		}
 
-		if err := stodb.CollectionRepository.Update(collSrc, tx); err != nil {
+		if err := stodb.SaveCollectionWithAppendedChangeset(tx, collSrc); err != nil {
 			return err
 		}
 
-		if err := stodb.CollectionRepository.Update(collDst, tx); err != nil {
+		if err := stodb.SaveCollectionWithAppendedChangeset(tx, collDst); err != nil {
 			return err
 		}
 
@@ -184,7 +184,7 @@ func (c *cHandlers) CollectionDeleteFiles(cmd *stoservertypes.CollectionDeleteFi
 			return err
 		}
 
-		return stodb.CollectionRepository.Update(coll, tx)
+		return stodb.SaveCollectionWithAppendedChangeset(tx, coll)
 	})
 }
 

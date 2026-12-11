@@ -51,12 +51,14 @@ func TestMetadataRoundTrips(t *testing.T) {
 		policy := &stotypes.ReplicationPolicy{
 			ID:             "policy",
 			Name:           "Test policy",
-			DesiredVolumes: []int{9, 3, 5},
+			DesiredVolumes: []int{9, 3, 5, 9},
 			MinZones:       2,
 		}
 		checkMetadataRoundTrip(t, db, ReplicationPolicyRepository, policy)
+		checkVolumePolicy(t, db, 9, &policy.Name)
 		policy.DesiredVolumes = []int{}
 		checkMetadataRoundTrip(t, db, ReplicationPolicyRepository, policy)
+		checkVolumePolicy(t, db, 9, nil)
 		policy.DesiredVolumes = nil
 		checkMetadataRoundTrip(t, db, ReplicationPolicyRepository, policy)
 	})
@@ -84,7 +86,17 @@ func TestMetadataRoundTrips(t *testing.T) {
 		}
 		checkMetadataRoundTrip(t, db, VolumeRepository, volume)
 		volume.Decommissioned = nil
+		volume.SmartReport = ""
 		checkMetadataRoundTrip(t, db, VolumeRepository, volume)
+		if err := db.View(func(tx *Tx) error {
+			row, err := tx.q.GetVolume(tx.ctx, int64(volume.ID))
+			if err == nil && row.SmartReportJSON.Valid {
+				t.Error("an absent SMART report must be stored as SQL NULL")
+			}
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
 	})
 	t.Run("volume mount", func(t *testing.T) {
 		checkMetadataRoundTrip(t, db, VolumeMountRepository, &stotypes.VolumeMount{
@@ -225,8 +237,11 @@ func TestMetadataColumnConstraints(t *testing.T) {
 	defer db.Close()
 
 	for _, invalid := range []string{
-		`UPDATE replication_policies SET desired_volumes_json = '{}'`,
+		`UPDATE replication_policies SET desired_volumes_present = 2`,
+		`UPDATE directories SET legacy_metadata_json = '[]'`,
 		`UPDATE directories SET legacy_metadata_json = '['`,
+		`UPDATE volumes SET smart_report_json = '[]'`,
+		`UPDATE volumes SET smart_report_json = '{'`,
 		`UPDATE scheduled_jobs SET enabled = 2`,
 		`UPDATE scheduled_jobs SET last_run_started = '2026-12-10T00:00:00Z'`,
 	} {
@@ -235,19 +250,32 @@ func TestMetadataColumnConstraints(t *testing.T) {
 		}
 	}
 
-	// Clearing a JSON array is allowed; SQL NULL is distinct from an empty array.
-	if _, err := db.writer.Exec(`UPDATE replication_policies SET desired_volumes_json = NULL`); err != nil {
+	// Clearing a JSON object is allowed; SQL NULL is distinct from an empty object.
+	if _, err := db.writer.Exec(`UPDATE directories SET legacy_metadata_json = NULL`); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.View(func(tx *Tx) error {
-		policy, err := Read(tx).ReplicationPolicy("default")
+		directory, err := Read(tx).Directory("root")
 		if err != nil {
 			return err
 		}
-		if policy.DesiredVolumes != nil {
-			return errors.New("expected SQL NULL to decode as a nil volume list")
+		if directory.Deprecated1 != nil {
+			return errors.New("expected SQL NULL to decode as a nil metadata map")
 		}
 		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func checkVolumePolicy(t *testing.T, db *DB, volumeID int, want *string) {
+	t.Helper()
+	if err := db.View(func(tx *Tx) error {
+		got, err := Read(tx).ReplicationPolicyNameForVolume(volumeID)
+		if err == nil && !reflect.DeepEqual(got, want) {
+			t.Errorf("unexpected policy lookup for volume %d", volumeID)
+		}
+		return err
 	}); err != nil {
 		t.Fatal(err)
 	}

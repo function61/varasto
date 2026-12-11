@@ -15,9 +15,12 @@ from the repository root with `sqlc generate -f pkg/stoserver/stodb/sqlc.yaml`.
 
 Metadata scalars are stored in typed columns. Timestamps use RFC 3339 text with
 nanosecond precision; unsigned 64-bit counters and cursors use 8-byte big-endian
-values. Named JSON columns retain structured metadata such as collection history
-and tags. SQL `NULL` distinguishes a nil slice or map from an empty array or
-object.
+values. Changesets, collection key envelopes, and replication policy volumes
+have their own ordered rows. Normal collection edits leave history alone; a
+commit inserts only the new changeset. Reverse indexes support lookup by DEK
+and replication target volume. Named JSON columns retain tags, custom metadata,
+key slots, and each changeset's file lists. SQL `NULL` distinguishes a nil
+JSON slice or map from an empty array or object.
 
 Blob rows use a single B-tree keyed by the raw SHA-256 reference. Volume lists
 store ordered varints; only pending replicas occupy the separate volume-first

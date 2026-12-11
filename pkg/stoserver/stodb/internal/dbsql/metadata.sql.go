@@ -10,17 +10,49 @@ import (
 	"database/sql"
 )
 
-const addCollectionDEK = `-- name: AddCollectionDEK :exec
-INSERT INTO collection_deks (dek_id, collection_id) VALUES (?, ?) ON CONFLICT DO NOTHING
+const addCollectionChangeset = `-- name: AddCollectionChangeset :exec
+INSERT INTO collection_changesets (
+    collection_id, position, id, parent, created, files_created_json, files_updated_json, files_deleted_json
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 `
 
-type AddCollectionDEKParams struct {
-	DekID        string
-	CollectionID string
+type AddCollectionChangesetParams struct {
+	CollectionID     string
+	Position         int64
+	ID               string
+	Parent           string
+	Created          string
+	FilesCreatedJSON sql.NullString
+	FilesUpdatedJSON sql.NullString
+	FilesDeletedJSON sql.NullString
 }
 
-func (q *Queries) AddCollectionDEK(ctx context.Context, arg AddCollectionDEKParams) error {
-	_, err := q.exec(ctx, q.addCollectionDEKStmt, addCollectionDEK, arg.DekID, arg.CollectionID)
+func (q *Queries) AddCollectionChangeset(ctx context.Context, arg AddCollectionChangesetParams) error {
+	_, err := q.exec(ctx, q.addCollectionChangesetStmt, addCollectionChangeset,
+		arg.CollectionID,
+		arg.Position,
+		arg.ID,
+		arg.Parent,
+		arg.Created,
+		arg.FilesCreatedJSON,
+		arg.FilesUpdatedJSON,
+		arg.FilesDeletedJSON,
+	)
+	return err
+}
+
+const addReplicationPolicyVolume = `-- name: AddReplicationPolicyVolume :exec
+INSERT INTO replication_policy_volumes (policy_id, position, volume_id) VALUES (?, ?, ?)
+`
+
+type AddReplicationPolicyVolumeParams struct {
+	PolicyID string
+	Position int64
+	VolumeID int64
+}
+
+func (q *Queries) AddReplicationPolicyVolume(ctx context.Context, arg AddReplicationPolicyVolumeParams) error {
+	_, err := q.exec(ctx, q.addReplicationPolicyVolumeStmt, addReplicationPolicyVolume, arg.PolicyID, arg.Position, arg.VolumeID)
 	return err
 }
 
@@ -62,12 +94,21 @@ func (q *Queries) CheckDatabase(ctx context.Context) ([]string, error) {
 	return items, nil
 }
 
-const clearCollectionDEKs = `-- name: ClearCollectionDEKs :exec
-DELETE FROM collection_deks WHERE collection_id = ?
+const clearCollectionChangesets = `-- name: ClearCollectionChangesets :exec
+DELETE FROM collection_changesets WHERE collection_id = ?
 `
 
-func (q *Queries) ClearCollectionDEKs(ctx context.Context, collectionID string) error {
-	_, err := q.exec(ctx, q.clearCollectionDEKsStmt, clearCollectionDEKs, collectionID)
+func (q *Queries) ClearCollectionChangesets(ctx context.Context, collectionID string) error {
+	_, err := q.exec(ctx, q.clearCollectionChangesetsStmt, clearCollectionChangesets, collectionID)
+	return err
+}
+
+const clearReplicationPolicyVolumes = `-- name: ClearReplicationPolicyVolumes :exec
+DELETE FROM replication_policy_volumes WHERE policy_id = ?
+`
+
+func (q *Queries) ClearReplicationPolicyVolumes(ctx context.Context, policyID string) error {
+	_, err := q.exec(ctx, q.clearReplicationPolicyVolumesStmt, clearReplicationPolicyVolumes, policyID)
 	return err
 }
 
@@ -110,7 +151,7 @@ func (q *Queries) CollectionChangesAfter(ctx context.Context, arg CollectionChan
 }
 
 const collectionsInDirectory = `-- name: CollectionsInDirectory :many
-SELECT id, created, directory, name, description, sensitivity, replication_policy, head, encryption_keys_json, changesets_json, metadata_json, rating, tags_json, global_version FROM collections WHERE directory = ? AND id > ?2 ORDER BY id LIMIT ?3
+SELECT id, created, directory, name, description, sensitivity, replication_policy, head, encryption_keys_present, changesets_present, metadata_json, rating, tags_json, global_version FROM collections WHERE directory = ? AND id > ?2 ORDER BY id LIMIT ?3
 `
 
 type CollectionsInDirectoryParams struct {
@@ -137,8 +178,8 @@ func (q *Queries) CollectionsInDirectory(ctx context.Context, arg CollectionsInD
 			&i.Sensitivity,
 			&i.ReplicationPolicy,
 			&i.Head,
-			&i.EncryptionKeysJSON,
-			&i.ChangesetsJSON,
+			&i.EncryptionKeysPresent,
+			&i.ChangesetsPresent,
 			&i.MetadataJSON,
 			&i.Rating,
 			&i.TagsJSON,
@@ -158,7 +199,7 @@ func (q *Queries) CollectionsInDirectory(ctx context.Context, arg CollectionsInD
 }
 
 const collectionsWithDEK = `-- name: CollectionsWithDEK :many
-SELECT collection_id FROM collection_deks WHERE dek_id = ? AND collection_id > ?2
+SELECT DISTINCT collection_id FROM collection_deks WHERE dek_id = ? AND collection_id > ?2
 ORDER BY collection_id LIMIT ?3
 `
 
@@ -271,6 +312,20 @@ func (q *Queries) DeleteVolumeMount(ctx context.Context, id string) (sql.Result,
 	return q.exec(ctx, q.deleteVolumeMountStmt, deleteVolumeMount, id)
 }
 
+const firstReplicationPolicyNameForVolume = `-- name: FirstReplicationPolicyNameForVolume :one
+SELECT p.name FROM replication_policy_volumes AS pv
+JOIN replication_policies AS p ON p.id = pv.policy_id
+WHERE pv.volume_id = ?
+ORDER BY pv.policy_id LIMIT 1
+`
+
+func (q *Queries) FirstReplicationPolicyNameForVolume(ctx context.Context, volumeID int64) (string, error) {
+	row := q.queryRow(ctx, q.firstReplicationPolicyNameForVolumeStmt, firstReplicationPolicyNameForVolume, volumeID)
+	var name string
+	err := row.Scan(&name)
+	return name, err
+}
+
 const getClient = `-- name: GetClient :one
 SELECT id, created, auth_token, name FROM clients WHERE id = ?
 `
@@ -288,7 +343,7 @@ func (q *Queries) GetClient(ctx context.Context, id string) (Client, error) {
 }
 
 const getCollection = `-- name: GetCollection :one
-SELECT id, created, directory, name, description, sensitivity, replication_policy, head, encryption_keys_json, changesets_json, metadata_json, rating, tags_json, global_version FROM collections WHERE id = ?
+SELECT id, created, directory, name, description, sensitivity, replication_policy, head, encryption_keys_present, changesets_present, metadata_json, rating, tags_json, global_version FROM collections WHERE id = ?
 `
 
 func (q *Queries) GetCollection(ctx context.Context, id string) (Collection, error) {
@@ -303,12 +358,33 @@ func (q *Queries) GetCollection(ctx context.Context, id string) (Collection, err
 		&i.Sensitivity,
 		&i.ReplicationPolicy,
 		&i.Head,
-		&i.EncryptionKeysJSON,
-		&i.ChangesetsJSON,
+		&i.EncryptionKeysPresent,
+		&i.ChangesetsPresent,
 		&i.MetadataJSON,
 		&i.Rating,
 		&i.TagsJSON,
 		&i.GlobalVersion,
+	)
+	return i, err
+}
+
+const getCollectionDEK = `-- name: GetCollectionDEK :one
+SELECT collection_id, position, dek_id, slots_json FROM collection_deks WHERE collection_id = ? AND dek_id = ? ORDER BY position LIMIT 1
+`
+
+type GetCollectionDEKParams struct {
+	CollectionID string
+	DekID        string
+}
+
+func (q *Queries) GetCollectionDEK(ctx context.Context, arg GetCollectionDEKParams) (CollectionDek, error) {
+	row := q.queryRow(ctx, q.getCollectionDEKStmt, getCollectionDEK, arg.CollectionID, arg.DekID)
+	var i CollectionDek
+	err := row.Scan(
+		&i.CollectionID,
+		&i.Position,
+		&i.DekID,
+		&i.SlotsJSON,
 	)
 	return i, err
 }
@@ -407,7 +483,7 @@ func (q *Queries) GetNode(ctx context.Context, id string) (Node, error) {
 }
 
 const getReplicationPolicy = `-- name: GetReplicationPolicy :one
-SELECT id, name, desired_volumes_json, min_zones FROM replication_policies WHERE id = ?
+SELECT id, name, desired_volumes_present, min_zones FROM replication_policies WHERE id = ?
 `
 
 func (q *Queries) GetReplicationPolicy(ctx context.Context, id string) (ReplicationPolicy, error) {
@@ -416,7 +492,7 @@ func (q *Queries) GetReplicationPolicy(ctx context.Context, id string) (Replicat
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
-		&i.DesiredVolumesJSON,
+		&i.DesiredVolumesPresent,
 		&i.MinZones,
 	)
 	return i, err
@@ -444,7 +520,7 @@ func (q *Queries) GetScheduledJob(ctx context.Context, id string) (ScheduledJob,
 }
 
 const getVolume = `-- name: GetVolume :one
-SELECT id, uuid, label, description, notes, serial_number, technology, smart_id, smart_report, zone, enclosure, enclosure_slot, manufactured, warranty_ends, quota, blob_size_total, blob_count, decommissioned, decommission_reason FROM volumes WHERE id = ?
+SELECT id, uuid, label, description, notes, serial_number, technology, smart_id, smart_report_json, zone, enclosure, enclosure_slot, manufactured, warranty_ends, quota, blob_size_total, blob_count, decommissioned, decommission_reason FROM volumes WHERE id = ?
 `
 
 func (q *Queries) GetVolume(ctx context.Context, id int64) (Volume, error) {
@@ -459,7 +535,7 @@ func (q *Queries) GetVolume(ctx context.Context, id int64) (Volume, error) {
 		&i.SerialNumber,
 		&i.Technology,
 		&i.SmartID,
-		&i.SmartReport,
+		&i.SmartReportJSON,
 		&i.Zone,
 		&i.Enclosure,
 		&i.EnclosureSlot,
@@ -528,8 +604,76 @@ func (q *Queries) ListClients(ctx context.Context, arg ListClientsParams) ([]Cli
 	return items, nil
 }
 
+const listCollectionChangesets = `-- name: ListCollectionChangesets :many
+SELECT collection_id, position, id, parent, created, files_created_json, files_updated_json, files_deleted_json FROM collection_changesets WHERE collection_id = ? ORDER BY position
+`
+
+func (q *Queries) ListCollectionChangesets(ctx context.Context, collectionID string) ([]CollectionChangeset, error) {
+	rows, err := q.query(ctx, q.listCollectionChangesetsStmt, listCollectionChangesets, collectionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CollectionChangeset
+	for rows.Next() {
+		var i CollectionChangeset
+		if err := rows.Scan(
+			&i.CollectionID,
+			&i.Position,
+			&i.ID,
+			&i.Parent,
+			&i.Created,
+			&i.FilesCreatedJSON,
+			&i.FilesUpdatedJSON,
+			&i.FilesDeletedJSON,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCollectionDEKs = `-- name: ListCollectionDEKs :many
+SELECT collection_id, position, dek_id, slots_json FROM collection_deks WHERE collection_id = ? ORDER BY position
+`
+
+func (q *Queries) ListCollectionDEKs(ctx context.Context, collectionID string) ([]CollectionDek, error) {
+	rows, err := q.query(ctx, q.listCollectionDEKsStmt, listCollectionDEKs, collectionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CollectionDek
+	for rows.Next() {
+		var i CollectionDek
+		if err := rows.Scan(
+			&i.CollectionID,
+			&i.Position,
+			&i.DekID,
+			&i.SlotsJSON,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCollections = `-- name: ListCollections :many
-SELECT id, created, directory, name, description, sensitivity, replication_policy, head, encryption_keys_json, changesets_json, metadata_json, rating, tags_json, global_version FROM collections WHERE id > ?1 ORDER BY id LIMIT ?2
+SELECT id, created, directory, name, description, sensitivity, replication_policy, head, encryption_keys_present, changesets_present, metadata_json, rating, tags_json, global_version FROM collections WHERE id > ?1 ORDER BY id LIMIT ?2
 `
 
 type ListCollectionsParams struct {
@@ -555,8 +699,8 @@ func (q *Queries) ListCollections(ctx context.Context, arg ListCollectionsParams
 			&i.Sensitivity,
 			&i.ReplicationPolicy,
 			&i.Head,
-			&i.EncryptionKeysJSON,
-			&i.ChangesetsJSON,
+			&i.EncryptionKeysPresent,
+			&i.ChangesetsPresent,
 			&i.MetadataJSON,
 			&i.Rating,
 			&i.TagsJSON,
@@ -742,7 +886,7 @@ func (q *Queries) ListNodes(ctx context.Context, arg ListNodesParams) ([]Node, e
 }
 
 const listReplicationPolicies = `-- name: ListReplicationPolicies :many
-SELECT id, name, desired_volumes_json, min_zones FROM replication_policies WHERE id > ?1 ORDER BY id LIMIT ?2
+SELECT id, name, desired_volumes_present, min_zones FROM replication_policies WHERE id > ?1 ORDER BY id LIMIT ?2
 `
 
 type ListReplicationPoliciesParams struct {
@@ -762,12 +906,39 @@ func (q *Queries) ListReplicationPolicies(ctx context.Context, arg ListReplicati
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
-			&i.DesiredVolumesJSON,
+			&i.DesiredVolumesPresent,
 			&i.MinZones,
 		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listReplicationPolicyVolumes = `-- name: ListReplicationPolicyVolumes :many
+SELECT volume_id FROM replication_policy_volumes WHERE policy_id = ? ORDER BY position
+`
+
+func (q *Queries) ListReplicationPolicyVolumes(ctx context.Context, policyID string) ([]int64, error) {
+	rows, err := q.query(ctx, q.listReplicationPolicyVolumesStmt, listReplicationPolicyVolumes, policyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var volume_id int64
+		if err := rows.Scan(&volume_id); err != nil {
+			return nil, err
+		}
+		items = append(items, volume_id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
@@ -904,7 +1075,7 @@ func (q *Queries) ListVolumeMounts(ctx context.Context, arg ListVolumeMountsPara
 }
 
 const listVolumes = `-- name: ListVolumes :many
-SELECT id, uuid, label, description, notes, serial_number, technology, smart_id, smart_report, zone, enclosure, enclosure_slot, manufactured, warranty_ends, quota, blob_size_total, blob_count, decommissioned, decommission_reason FROM volumes WHERE id > ?1 ORDER BY id LIMIT ?2
+SELECT id, uuid, label, description, notes, serial_number, technology, smart_id, smart_report_json, zone, enclosure, enclosure_slot, manufactured, warranty_ends, quota, blob_size_total, blob_count, decommissioned, decommission_reason FROM volumes WHERE id > ?1 ORDER BY id LIMIT ?2
 `
 
 type ListVolumesParams struct {
@@ -930,7 +1101,7 @@ func (q *Queries) ListVolumes(ctx context.Context, arg ListVolumesParams) ([]Vol
 			&i.SerialNumber,
 			&i.Technology,
 			&i.SmartID,
-			&i.SmartReport,
+			&i.SmartReportJSON,
 			&i.Zone,
 			&i.Enclosure,
 			&i.EnclosureSlot,
@@ -980,30 +1151,31 @@ func (q *Queries) PutClient(ctx context.Context, arg PutClientParams) error {
 const putCollection = `-- name: PutCollection :exec
 INSERT INTO collections (
     id, created, directory, name, description, sensitivity, replication_policy, head,
-    encryption_keys_json, changesets_json, metadata_json, rating, tags_json, global_version
+    encryption_keys_present, changesets_present, metadata_json, rating, tags_json, global_version
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET created = excluded.created, directory = excluded.directory, name = excluded.name,
     description = excluded.description, sensitivity = excluded.sensitivity, replication_policy = excluded.replication_policy,
-    head = excluded.head, encryption_keys_json = excluded.encryption_keys_json, changesets_json = excluded.changesets_json,
+    head = excluded.head, encryption_keys_present = excluded.encryption_keys_present,
+    changesets_present = excluded.changesets_present,
     metadata_json = excluded.metadata_json, rating = excluded.rating, tags_json = excluded.tags_json,
     global_version = excluded.global_version
 `
 
 type PutCollectionParams struct {
-	ID                 string
-	Created            string
-	Directory          string
-	Name               string
-	Description        string
-	Sensitivity        int64
-	ReplicationPolicy  string
-	Head               string
-	EncryptionKeysJSON sql.NullString
-	ChangesetsJSON     sql.NullString
-	MetadataJSON       sql.NullString
-	Rating             int64
-	TagsJSON           sql.NullString
-	GlobalVersion      []byte
+	ID                    string
+	Created               string
+	Directory             string
+	Name                  string
+	Description           string
+	Sensitivity           int64
+	ReplicationPolicy     string
+	Head                  string
+	EncryptionKeysPresent int64
+	ChangesetsPresent     int64
+	MetadataJSON          sql.NullString
+	Rating                int64
+	TagsJSON              sql.NullString
+	GlobalVersion         []byte
 }
 
 func (q *Queries) PutCollection(ctx context.Context, arg PutCollectionParams) error {
@@ -1016,12 +1188,35 @@ func (q *Queries) PutCollection(ctx context.Context, arg PutCollectionParams) er
 		arg.Sensitivity,
 		arg.ReplicationPolicy,
 		arg.Head,
-		arg.EncryptionKeysJSON,
-		arg.ChangesetsJSON,
+		arg.EncryptionKeysPresent,
+		arg.ChangesetsPresent,
 		arg.MetadataJSON,
 		arg.Rating,
 		arg.TagsJSON,
 		arg.GlobalVersion,
+	)
+	return err
+}
+
+const putCollectionDEK = `-- name: PutCollectionDEK :exec
+INSERT INTO collection_deks (collection_id, position, dek_id, slots_json) VALUES (?, ?, ?, ?)
+ON CONFLICT (collection_id, position) DO UPDATE SET dek_id = excluded.dek_id, slots_json = excluded.slots_json
+WHERE collection_deks.dek_id IS NOT excluded.dek_id OR collection_deks.slots_json IS NOT excluded.slots_json
+`
+
+type PutCollectionDEKParams struct {
+	CollectionID string
+	Position     int64
+	DekID        string
+	SlotsJSON    sql.NullString
+}
+
+func (q *Queries) PutCollectionDEK(ctx context.Context, arg PutCollectionDEKParams) error {
+	_, err := q.exec(ctx, q.putCollectionDEKStmt, putCollectionDEK,
+		arg.CollectionID,
+		arg.Position,
+		arg.DekID,
+		arg.SlotsJSON,
 	)
 	return err
 }
@@ -1179,23 +1374,23 @@ func (q *Queries) PutNode(ctx context.Context, arg PutNodeParams) error {
 }
 
 const putReplicationPolicy = `-- name: PutReplicationPolicy :exec
-INSERT INTO replication_policies (id, name, desired_volumes_json, min_zones) VALUES (?, ?, ?, ?)
-ON CONFLICT (id) DO UPDATE SET name = excluded.name, desired_volumes_json = excluded.desired_volumes_json,
+INSERT INTO replication_policies (id, name, desired_volumes_present, min_zones) VALUES (?, ?, ?, ?)
+ON CONFLICT (id) DO UPDATE SET name = excluded.name, desired_volumes_present = excluded.desired_volumes_present,
     min_zones = excluded.min_zones
 `
 
 type PutReplicationPolicyParams struct {
-	ID                 string
-	Name               string
-	DesiredVolumesJSON sql.NullString
-	MinZones           int64
+	ID                    string
+	Name                  string
+	DesiredVolumesPresent int64
+	MinZones              int64
 }
 
 func (q *Queries) PutReplicationPolicy(ctx context.Context, arg PutReplicationPolicyParams) error {
 	_, err := q.exec(ctx, q.putReplicationPolicyStmt, putReplicationPolicy,
 		arg.ID,
 		arg.Name,
-		arg.DesiredVolumesJSON,
+		arg.DesiredVolumesPresent,
 		arg.MinZones,
 	)
 	return err
@@ -1240,13 +1435,13 @@ func (q *Queries) PutScheduledJob(ctx context.Context, arg PutScheduledJobParams
 
 const putVolume = `-- name: PutVolume :exec
 INSERT INTO volumes (
-    id, uuid, label, description, notes, serial_number, technology, smart_id, smart_report, zone,
+    id, uuid, label, description, notes, serial_number, technology, smart_id, smart_report_json, zone,
     enclosure, enclosure_slot, manufactured, warranty_ends, quota, blob_size_total, blob_count,
     decommissioned, decommission_reason
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET uuid = excluded.uuid, label = excluded.label, description = excluded.description,
     notes = excluded.notes, serial_number = excluded.serial_number, technology = excluded.technology,
-    smart_id = excluded.smart_id, smart_report = excluded.smart_report, zone = excluded.zone,
+    smart_id = excluded.smart_id, smart_report_json = excluded.smart_report_json, zone = excluded.zone,
     enclosure = excluded.enclosure, enclosure_slot = excluded.enclosure_slot, manufactured = excluded.manufactured,
     warranty_ends = excluded.warranty_ends, quota = excluded.quota, blob_size_total = excluded.blob_size_total,
     blob_count = excluded.blob_count, decommissioned = excluded.decommissioned,
@@ -1262,7 +1457,7 @@ type PutVolumeParams struct {
 	SerialNumber       string
 	Technology         string
 	SmartID            string
-	SmartReport        string
+	SmartReportJSON    sql.NullString
 	Zone               string
 	Enclosure          string
 	EnclosureSlot      int64
@@ -1285,7 +1480,7 @@ func (q *Queries) PutVolume(ctx context.Context, arg PutVolumeParams) error {
 		arg.SerialNumber,
 		arg.Technology,
 		arg.SmartID,
-		arg.SmartReport,
+		arg.SmartReportJSON,
 		arg.Zone,
 		arg.Enclosure,
 		arg.EnclosureSlot,
@@ -1322,5 +1517,19 @@ func (q *Queries) PutVolumeMount(ctx context.Context, arg PutVolumeMountParams) 
 		arg.Driver,
 		arg.DriverOpts,
 	)
+	return err
+}
+
+const trimCollectionDEKs = `-- name: TrimCollectionDEKs :exec
+DELETE FROM collection_deks WHERE collection_id = ? AND position >= ?2
+`
+
+type TrimCollectionDEKsParams struct {
+	CollectionID string
+	Keep         int64
+}
+
+func (q *Queries) TrimCollectionDEKs(ctx context.Context, arg TrimCollectionDEKsParams) error {
+	_, err := q.exec(ctx, q.trimCollectionDEKsStmt, trimCollectionDEKs, arg.CollectionID, arg.Keep)
 	return err
 }

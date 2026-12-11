@@ -528,7 +528,7 @@ func (c *cHandlers) DirectoryChangeDescription(cmd *stoservertypes.DirectoryChan
 
 		metaColl.Description = cmd.Description
 
-		return stodb.CollectionRepository.Update(metaColl, tx)
+		return stodb.SaveCollectionWithoutHistory(tx, metaColl)
 	})
 }
 
@@ -602,7 +602,7 @@ func (c *cHandlers) CollectionCreate(cmd *stoservertypes.CollectionCreate, ctx *
 
 		ctx.CreatedRecordId(collection.ID)
 
-		return stodb.CollectionRepository.Update(collection, tx)
+		return stodb.SaveCollectionWithoutHistory(tx, collection)
 	})
 }
 
@@ -705,7 +705,7 @@ func (c *cHandlers) CollectionChangeSensitivity(cmd *stoservertypes.CollectionCh
 
 		coll.Sensitivity = cmd.Sensitivity
 
-		return stodb.CollectionRepository.Update(coll, tx)
+		return stodb.SaveCollectionWithoutHistory(tx, coll)
 	})
 }
 
@@ -733,7 +733,7 @@ func (c *cHandlers) CollectionMove(cmd *stoservertypes.CollectionMove, ctx *comm
 
 			coll.Directory = cmd.Directory
 
-			if err := stodb.CollectionRepository.Update(coll, tx); err != nil {
+			if err := stodb.SaveCollectionWithoutHistory(tx, coll); err != nil {
 				return err
 			}
 		}
@@ -751,7 +751,7 @@ func (c *cHandlers) CollectionChangeDescription(cmd *stoservertypes.CollectionCh
 
 		coll.Description = cmd.Description
 
-		return stodb.CollectionRepository.Update(coll, tx)
+		return stodb.SaveCollectionWithoutHistory(tx, coll)
 	})
 }
 
@@ -768,7 +768,7 @@ func (c *cHandlers) CollectionRename(cmd *stoservertypes.CollectionRename, ctx *
 			return err
 		}
 
-		return stodb.CollectionRepository.Update(coll, tx)
+		return stodb.SaveCollectionWithoutHistory(tx, coll)
 	})
 }
 
@@ -789,7 +789,7 @@ func (c *cHandlers) CollectionRate(cmd *stoservertypes.CollectionRate, ctx *comm
 
 		coll.Rating = cmd.Rating
 
-		return stodb.CollectionRepository.Update(coll, tx)
+		return stodb.SaveCollectionWithoutHistory(tx, coll)
 	})
 }
 
@@ -808,7 +808,7 @@ func (c *cHandlers) CollectionTag(cmd *stoservertypes.CollectionTag, ctx *comman
 
 		sort.Strings(coll.Tags)
 
-		return stodb.CollectionRepository.Update(coll, tx)
+		return stodb.SaveCollectionWithoutHistory(tx, coll)
 	})
 }
 
@@ -825,7 +825,7 @@ func (c *cHandlers) CollectionUntag(cmd *stoservertypes.CollectionUntag, ctx *co
 
 		coll.Tags = lo.Filter(coll.Tags, func(tag string, _ int) bool { return tag != cmd.Tag })
 
-		return stodb.CollectionRepository.Update(coll, tx)
+		return stodb.SaveCollectionWithoutHistory(tx, coll)
 	})
 }
 
