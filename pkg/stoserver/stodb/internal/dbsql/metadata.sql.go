@@ -389,6 +389,17 @@ func (q *Queries) GetCollectionDEK(ctx context.Context, arg GetCollectionDEKPara
 	return i, err
 }
 
+const getCollectionReplicationPolicyID = `-- name: GetCollectionReplicationPolicyID :one
+SELECT replication_policy FROM collections WHERE id = ?
+`
+
+func (q *Queries) GetCollectionReplicationPolicyID(ctx context.Context, id string) (string, error) {
+	row := q.queryRow(ctx, q.getCollectionReplicationPolicyIDStmt, getCollectionReplicationPolicyID, id)
+	var replication_policy string
+	err := row.Scan(&replication_policy)
+	return replication_policy, err
+}
+
 const getConfig = `-- name: GetConfig :one
 SELECT value FROM config WHERE key = ?
 `

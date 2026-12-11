@@ -1639,13 +1639,14 @@ func (h *handlers) SearchCollections(rctx *httpauth.RequestContext, w http.Respo
 
 func (h *handlers) whichInitialVolumeToWriteCollectionBlobsTo(collectionID string) (int, error) {
 	var volumeID int
-	return volumeID, h.db.View(func(tx *stodb.Tx) error {
-		coll, err := stodb.Read(tx).Collection(collectionID)
+	err := h.db.View(func(tx *stodb.Tx) error {
+		db := stodb.Read(tx)
+		policyID, err := db.CollectionReplicationPolicyID(collectionID)
 		if err != nil {
 			return err
 		}
 
-		replicationPolicy, err := stodb.Read(tx).ReplicationPolicy(coll.ReplicationPolicy)
+		replicationPolicy, err := db.ReplicationPolicy(policyID)
 		if err != nil {
 			return err
 		}
@@ -1654,6 +1655,7 @@ func (h *handlers) whichInitialVolumeToWriteCollectionBlobsTo(collectionID strin
 		volumeID, err = h.conf.DiskAccess.BestVolumeID(replicationPolicy.DesiredVolumes)
 		return err
 	})
+	return volumeID, err
 }
 
 func createDummyMiddlewares(conf *ServerConfig) httpauth.MiddlewareChainMap {

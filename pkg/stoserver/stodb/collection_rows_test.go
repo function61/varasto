@@ -8,6 +8,38 @@ import (
 	"github.com/function61/varasto/pkg/stotypes"
 )
 
+func TestCollectionReplicationPolicyLookupSkipsHistory(t *testing.T) {
+	db := openTestDB(t)
+	defer db.Close()
+
+	collection := stotypes.Collection{
+		ID:                "test",
+		ReplicationPolicy: "default",
+		Changesets:        []stotypes.CollectionChangeset{{ID: "change"}},
+	}
+	if err := db.Update(func(tx *Tx) error {
+		return CollectionRepository.Update(&collection, tx)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.writer.Exec("UPDATE collection_changesets SET created = 'unparseable' WHERE collection_id = ?", collection.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.View(func(tx *Tx) error {
+		q := Read(tx)
+		policyID, err := q.CollectionReplicationPolicyID(collection.ID)
+		if err != nil || policyID != collection.ReplicationPolicy {
+			t.Fatalf("got policy %q, err %v; want %q", policyID, err, collection.ReplicationPolicy)
+		}
+		if _, err := q.CollectionReplicationPolicyID("missing"); !errors.Is(err, ErrNotFound) {
+			t.Fatalf("missing collection: %v", err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestCollectionEditsAndAppendsDoNotRewriteChangesets(t *testing.T) {
 	db := openTestDB(t)
 	defer db.Close()

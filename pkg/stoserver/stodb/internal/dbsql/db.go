@@ -108,6 +108,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getCollectionDEKStmt, err = db.PrepareContext(ctx, getCollectionDEK); err != nil {
 		return nil, fmt.Errorf("error preparing query GetCollectionDEK: %w", err)
 	}
+	if q.getCollectionReplicationPolicyIDStmt, err = db.PrepareContext(ctx, getCollectionReplicationPolicyID); err != nil {
+		return nil, fmt.Errorf("error preparing query GetCollectionReplicationPolicyID: %w", err)
+	}
 	if q.getConfigStmt, err = db.PrepareContext(ctx, getConfig); err != nil {
 		return nil, fmt.Errorf("error preparing query GetConfig: %w", err)
 	}
@@ -383,6 +386,11 @@ func (q *Queries) Close() error {
 	if q.getCollectionDEKStmt != nil {
 		if cerr := q.getCollectionDEKStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getCollectionDEKStmt: %w", cerr)
+		}
+	}
+	if q.getCollectionReplicationPolicyIDStmt != nil {
+		if cerr := q.getCollectionReplicationPolicyIDStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getCollectionReplicationPolicyIDStmt: %w", cerr)
 		}
 	}
 	if q.getConfigStmt != nil {
@@ -672,6 +680,7 @@ type Queries struct {
 	getClientStmt                           *sql.Stmt
 	getCollectionStmt                       *sql.Stmt
 	getCollectionDEKStmt                    *sql.Stmt
+	getCollectionReplicationPolicyIDStmt    *sql.Stmt
 	getConfigStmt                           *sql.Stmt
 	getDirectoryStmt                        *sql.Stmt
 	getIntegrityVerificationJobStmt         *sql.Stmt
@@ -750,6 +759,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		getClientStmt:                           q.getClientStmt,
 		getCollectionStmt:                       q.getCollectionStmt,
 		getCollectionDEKStmt:                    q.getCollectionDEKStmt,
+		getCollectionReplicationPolicyIDStmt:    q.getCollectionReplicationPolicyIDStmt,
 		getConfigStmt:                           q.getConfigStmt,
 		getDirectoryStmt:                        q.getDirectoryStmt,
 		getIntegrityVerificationJobStmt:         q.getIntegrityVerificationJobStmt,

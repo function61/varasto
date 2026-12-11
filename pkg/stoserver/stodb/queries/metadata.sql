@@ -146,6 +146,8 @@ ORDER BY id LIMIT sqlc.arg(page_size);
 
 -- name: GetCollection :one
 SELECT * FROM collections WHERE id = ?;
+-- name: GetCollectionReplicationPolicyID :one
+SELECT replication_policy FROM collections WHERE id = ?;
 -- name: PutCollection :exec
 INSERT INTO collections (
     id, created, directory, name, description, sensitivity, replication_policy, head,

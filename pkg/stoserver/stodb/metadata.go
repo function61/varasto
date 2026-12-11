@@ -82,6 +82,10 @@ func (d *Lookups) Collection(id string) (*stotypes.Collection, error) {
 	return CollectionRepository.load(d.tx, id)
 }
 
+func (d *Lookups) CollectionReplicationPolicyID(id string) (string, error) {
+	return d.tx.q.GetCollectionReplicationPolicyID(d.tx.ctx, id)
+}
+
 func (d *Lookups) ScheduledJob(id string) (*stotypes.ScheduledJob, error) {
 	return ScheduledJobRepository.load(d.tx, id)
 }
