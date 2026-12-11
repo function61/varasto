@@ -233,11 +233,24 @@ func from4to5(tx *bbolt.Tx) error {
 }
 
 func from5to6(tx *bbolt.Tx) error {
-	now := time.Now()
+	oldestKnownTimestamp := time.Now()
+
+	// A key-encryption key must exist before content can be stored.
+	if err := stodb.KeyEncryptionKeyRepository.Each(func(record any) error {
+		kek := record.(*stotypes.KeyEncryptionKey)
+
+		if kek.Created.Before(oldestKnownTimestamp) {
+			oldestKnownTimestamp = kek.Created
+		}
+
+		return nil
+	}, tx); err != nil {
+		return err
+	}
 
 	return stodb.DirectoryRepository.Each(func(record any) error {
 		dir := record.(*stotypes.Directory)
-		dir.Created = now
+		dir.Created = oldestKnownTimestamp
 		return stodb.DirectoryRepository.Update(dir, tx)
 	}, tx)
 }
